@@ -15,6 +15,7 @@ import {
 import {
   compressToWebP,
   fileToDataUrl,
+  trimDeadBorders,
   stripFlatlayBackground,
 } from '../../services/imagePipeline';
 import {
@@ -145,7 +146,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
 
     try {
       const compressed = await compressToWebP(file);
-      const dataUrl = await fileToDataUrl(compressed);
+      const dataUrl = await trimDeadBorders(await fileToDataUrl(compressed));
       setScanPreview(dataUrl);
 
       const { items } = await analyzeWardrobePhotoAI(dataUrl);
@@ -197,6 +198,8 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
         const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt, {
           imageDataUrl: scanPreview,
           itemName: det.name,
+          colorName: det.colorName,
+          material: det.material,
         });
         setFloatingTask({
           id: `flatlay-${i}`,
@@ -246,7 +249,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
         });
 
         const compressed = await compressToWebP(files[fIdx]);
-        const originalDataUrl = await fileToDataUrl(compressed);
+        const originalDataUrl = await trimDeadBorders(await fileToDataUrl(compressed));
         const { items: detected } = await analyzeWardrobePhotoAI(originalDataUrl);
 
         for (let i = 0; i < detected.length; i++) {
@@ -259,6 +262,8 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
           const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt, {
             imageDataUrl: originalDataUrl,
             itemName: det.name,
+          colorName: det.colorName,
+          material: det.material,
           });
           const transparentFlatlay = await stripFlatlayBackground(rawFlatlay);
           const newItem = buildWardrobeItemFromDetected(det, transparentFlatlay, originalDataUrl, totalAdded);

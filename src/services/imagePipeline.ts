@@ -196,3 +196,71 @@ export async function stripFlatlayBackground(imageDataUrl: string): Promise<stri
   outCtx.drawImage(canvas, minX, minY, bw, bh, dx, dy, drawW, drawH);
   return outCanvas.toDataURL('image/png');
 }
+
+/**
+ * Entfernt reine Screenshot-/Kamera-Ränder (fast einfarbig schwarze oder weiße Balken,
+ * Statusleisten, Schließen-Buttons) rund um das eigentliche Foto, damit weder die
+ * Foto-Analyse noch das Flatlay-Modell von diesen Balken irregeführt werden
+ * (z. B. Farbe "Schwarz" wegen schwarzer Ränder). Der Bildinhalt selbst bleibt unverändert.
+ */
+export async function trimDeadBorders(dataUrl: string): Promise<string> {
+  try {
+    const img = await loadImage(dataUrl);
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return dataUrl;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return dataUrl;
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, w, h);
+
+    const isDead = (x: number, y: number): boolean => {
+      const i = (y * w + x) * 4;
+      const l = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      return l < 30 || l > 245;
+    };
+    const rowDead = (y: number, x0: number, x1: number): boolean => {
+      let dead = 0;
+      let n = 0;
+      for (let x = x0; x < x1; x += 2) {
+        n++;
+        if (isDead(x, y)) dead++;
+      }
+      return n > 0 && dead / n > 0.9;
+    };
+    const colDead = (x: number, y0: number, y1: number): boolean => {
+      let dead = 0;
+      let n = 0;
+      for (let y = y0; y < y1; y += 2) {
+        n++;
+        if (isDead(x, y)) dead++;
+      }
+      return n > 0 && dead / n > 0.9;
+    };
+
+    let top = 0;
+    let bottom = h;
+    let left = 0;
+    let right = w;
+    while (top < bottom - 1 && rowDead(top, left, right)) top++;
+    while (bottom - 1 > top && rowDead(bottom - 1, left, right)) bottom--;
+    while (left < right - 1 && colDead(left, top, bottom)) left++;
+    while (right - 1 > left && colDead(right - 1, top, bottom)) right--;
+
+    const cw = right - left;
+    const ch = bottom - top;
+    // nur zuschneiden, wenn sinnvoll viel übrig bleibt und tatsächlich Rand entfernt wurde
+    if (cw < w * 0.3 || ch < h * 0.2 || (cw >= w - 4 && ch >= h - 4)) return dataUrl;
+
+    const out = document.createElement('canvas');
+    out.width = cw;
+    out.height = ch;
+    out.getContext('2d')!.drawImage(canvas, left, top, cw, ch, 0, 0, cw, ch);
+    return out.toDataURL('image/jpeg', 0.92);
+  } catch {
+    return dataUrl;
+  }
+}

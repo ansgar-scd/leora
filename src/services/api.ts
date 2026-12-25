@@ -212,7 +212,13 @@ export async function analyzeWardrobePhotoAI(
  */
 export async function generateGarmentFlatlayAI(
   flatlayPrompt: string,
-  ref?: { imageDataUrl?: string; imageUrl?: string; itemName?: string }
+  ref?: {
+    imageDataUrl?: string;
+    imageUrl?: string;
+    itemName?: string;
+    colorName?: string;
+    material?: string;
+  }
 ): Promise<{ imageDataUrl: string; provider: string }> {
   return postJsonStrict<{ imageDataUrl: string; provider: string }>(
     '/api/ai/flatlay',

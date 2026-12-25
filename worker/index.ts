@@ -178,6 +178,8 @@ app.post('/api/ai/flatlay', async (c) => {
       imageDataUrl?: string;
       imageUrl?: string;
       itemName?: string;
+      colorName?: string;
+      material?: string;
     };
     if (!body.flatlayPrompt) return c.json({ error: 'flatlayPrompt fehlt' }, 400);
     const result = await generateGarmentFlatlay(c.env, {
@@ -185,6 +187,8 @@ app.post('/api/ai/flatlay', async (c) => {
       imageDataUrl: body.imageDataUrl,
       imageUrl: body.imageUrl,
       itemName: body.itemName,
+      colorName: body.colorName,
+      material: body.material,
     });
     return c.json(result);
   } catch (err) {

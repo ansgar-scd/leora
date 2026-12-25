@@ -552,6 +552,7 @@ export async function runWardrobeAnalyze(
     `Erlaubte seasons: ${VALID_SEASONS.join(', ')}`,
     `Erlaubte occasions: ${VALID_OCCASIONS.join(', ')}`,
     `Erlaubte metalStyle (nur für jewelry): ${VALID_METAL_STYLES.join(', ')}`,
+    'FARBEN: Bestimme colorName/colorSwatch ausschließlich anhand des Teils selbst (Hauptfarbe + Oberflächenfinish wie metallic, glitzer, matt, glänzend), NICHT anhand von Schatten, Innenfutter, Hintergrund oder schwarzen Bildschirm-/Foto-Rändern. Ein silbergrau glitzerndes Teil ist NICHT Schwarz.',
     'Erstelle für jedes erkannte Teil einen hochpräzisen englischen "flatlayPrompt" für ein professionelles E-Commerce Studio-Flatlay dieses exakt gesehenen Teils (Farbe, Schnitt, Material, Details, Ausschnitt, Knöpfe, Länge), komplett flach von oben fotografiert, einzeln isoliert auf reinem einfarbig weißem Hintergrund (#FFFFFF), ohne Mensch, ohne Schaufensterpuppe, ohne Schatten, ohne Deko.',
     'Antworte AUSSCHLIESSLICH als JSON:',
     '{"items":[{"name":"Präziser deutscher Name","section":"clothing","category":"Oberteile","brand":"Unbekannt oder sichtbare Marke","colorName":"Weinrot","colorSwatch":"#5E1122","material":"Strick / Wolle / Satin / Leder ...","cutTags":["Tailliert"],"seasons":["Herbst","Winter"],"occasions":["Alltag","Date Night"],"metalStyle":null,"flatlayPrompt":"Ultra-clean luxury e-commerce flat-lay product photograph of ..."}]}',
@@ -584,6 +585,8 @@ export async function generateGarmentFlatlay(
     imageDataUrl?: string;
     imageUrl?: string;
     itemName?: string;
+    colorName?: string;
+    material?: string;
   }
 ): Promise<{ imageDataUrl: string; provider: string }> {
   if (!env.AI) {
@@ -609,28 +612,63 @@ export async function generateGarmentFlatlay(
   }
 
   if (refBlob) {
-    const target = payload.itemName ? `the "${payload.itemName}"` : 'the garment';
+    const name = payload.itemName?.trim() || 'garment';
+    const facts = [
+      payload.colorName ? `colour/finish: ${payload.colorName}` : '',
+      payload.material ? `material: ${payload.material}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    // Bewusst KEIN freier Beschreibungstext des Vision-Modells: das Referenzfoto ist die einzige Wahrheit.
     const prompt = [
-      `Professional e-commerce flat-lay product photo of ${target} from the reference image.`,
-      'Reproduce EXACTLY this real item: identical colour, material, texture, pattern, cut, proportions, hardware and details as in the reference photo. Do not redesign, recolour or invent anything.',
-      `Item description: ${desc}.`,
-      'Show only this one item (ignore the person, other clothing, room and background of the reference), neatly laid flat and centered, top-down view, generous white margin.',
-      'Pure solid #FFFFFF white background, even diffused studio light, no shadows, no mannequin, no body, no hands, no hanger, no text, no watermark.',
-    ].join(' ');
-    const form = new FormData();
-    form.append('prompt', prompt);
-    form.append('input_image_0', refBlob, 'reference.jpg');
-    form.append('width', '768');
-    form.append('height', '768');
-    const fr = new Response(form);
-    const res = (await env.AI.run(
-      '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
-      {
-        multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' },
-      } as never
-    )) as { image?: string };
-    if (!res?.image) throw new Error('Flatlay-Bild konnte nicht generiert werden');
-    return { imageDataUrl: `data:image/jpeg;base64,${res.image}`, provider: 'cf-flux-2-klein-9b-ref' };
+      `Create a clean e-commerce flat-lay packshot of the product "${name}" shown in the reference photo.`,
+      'The reference photo is the ONLY source of truth. Reproduce this exact real item: identical colour and surface finish (copy the real colours and shimmer from the photo), identical material, shape, proportions, hardware, stitching, studs, lining, soles/heels and every visible detail. Add nothing, remove nothing, redesign nothing, do not invent logos or text.',
+      facts ? `(Known facts: ${facts}.)` : '',
+      'If the photo shows several items, render only the "' + name + '" (for shoes or earrings: the pair exactly as shown).',
+      'Ignore the person, room, floor, black bars and phone UI of the reference.',
+      'Neatly laid flat, top-down view, centered with generous white margin, pure solid #FFFFFF background, soft even studio light, no shadows, no mannequin, no body, no hands, no hanger.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    // Deterministischer Seed aus Foto + Teil → gleiches Foto ergibt immer dasselbe Ergebnis.
+    const seedSrc = `${(payload.imageDataUrl || payload.imageUrl || '').slice(-4000)}|${name}`;
+    let h = 2166136261;
+    for (let i = 0; i < seedSrc.length; i++) {
+      h ^= seedSrc.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const baseSeed = (h >>> 0) % 2147483000;
+
+    let lastErr: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const form = new FormData();
+        form.append('prompt', prompt);
+        form.append('input_image_0', refBlob, 'reference.jpg');
+        form.append('width', '768');
+        form.append('height', '768');
+        form.append('seed', String(baseSeed + attempt));
+        const fr = new Response(form);
+        const res = (await env.AI.run(
+          '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
+          {
+            multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' },
+          } as never
+        )) as { image?: string };
+        if (res?.image) {
+          return {
+            imageDataUrl: `data:image/jpeg;base64,${res.image}`,
+            provider: 'cf-flux-2-klein-9b-ref',
+          };
+        }
+      } catch (err) {
+        lastErr = err;
+        // Kontingent erschöpft → sofort melden statt weiter zu versuchen
+        if (/neurons|allocation|4006/i.test(String(err))) break;
+      }
+    }
+    throw new Error(`Flatlay-Bild konnte nicht generiert werden: ${String(lastErr).slice(0, 200)}`);
   }
 
   // Ohne Referenzbild: Text-only (nur Fallback)
