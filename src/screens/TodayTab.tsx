@@ -63,7 +63,7 @@ export const TodayTab: React.FC = () => {
     );
     setSwappedOverrides((prev) => ({ ...prev, [currentLook.id]: nextIds }));
     setSwapContext(null);
-    showToast(`${replacement.name} eingewechselt ✓`);
+    showToast(`${replacement.name} getauscht ✓`);
   };
 
   const todayFormatted = formatGermanTodayDate();
@@ -101,7 +101,7 @@ export const TodayTab: React.FC = () => {
           </button>
         </div>
         <p className="text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-          Hallo {profile.name} · {todayFormatted} · {weather.temperatureC} °C · {weather.condition}
+          Hi {profile.name} · {todayFormatted} · {weather.temperatureC} °C · {weather.condition}
         </p>
       </header>
 
@@ -130,9 +130,9 @@ export const TodayTab: React.FC = () => {
       {/* 3 horizontal wischbare Tages-Look-Karten */}
       {dailyLooks.length === 0 ? (
         <div className="surface-satin rounded-[22px] p-6 text-center space-y-2">
-          <p className="font-display text-[20px]">Dein Schrank ist noch leer</p>
+          <p className="font-display text-[20px]">Dein Schrank wartet auf dich</p>
           <p className="text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-            Füge im Tab „Schrank“ deine ersten Teile hinzu oder aktiviere das Demo-Inventar im Profil.
+            Füge im Tab „Schrank“ deine ersten Lieblingsteile hinzu — oder teste Leora erst mal mit unserer Beispiel-Garderobe im Profil.
           </p>
         </div>
       ) : (
@@ -196,7 +196,7 @@ export const TodayTab: React.FC = () => {
                       className="text-[11px] text-center"
                       style={{ color: 'var(--text-on-cream-secondary)' }}
                     >
-                      Tippe auf ein Teil für 1-Tap-Tausch aus deinem Schrank
+                      Tippe auf ein Teil, um es direkt auszutauschen
                     </p>
                   </div>
 
@@ -218,13 +218,13 @@ export const TodayTab: React.FC = () => {
                   {/* Look-Vollenden-Leiste (4 kompakte Icon-Chips) */}
                   <LookCompleteBar outfit={look} surface="cream" />
 
-                  {/* Primär-Button: Dieses Outfit tragen ✓ (Burgund-Vollfläche, Creme-Schrift) */}
+                  {/* Primär-Button: Heute tragen ✓ */}
                   <button
                     type="button"
                     onClick={() => wearOutfitToday(look)}
                     className="btn-burgundy w-full py-3.5 rounded-full text-[14px] inline-flex items-center justify-center gap-2"
                   >
-                    <span>Dieses Outfit tragen</span>
+                    <span>Heute tragen</span>
                     <Check className="w-4 h-4" />
                   </button>
                 </article>

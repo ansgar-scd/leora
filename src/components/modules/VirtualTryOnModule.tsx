@@ -53,7 +53,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
     setFallbackNotice(null);
     setFloatingTask({
       id: `vton-${cacheKey}`,
-      label: 'Virtuelle Anprobe wird gerendert…',
+      label: 'Deine Anprobe wird erstellt…',
       progress: 35,
     });
 
@@ -90,7 +90,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
       setFloatingTask(null);
       setFallbackNotice(
         result.fallbackReason ||
-          'Die kostenlose VTON-Queue ist derzeit ausgelastet. Du siehst deine hochauflösende Studio-Collage als zuverlässige Alternative.'
+          'Die Live-Anprobe macht gerade eine kurze Pause, weil viel los ist. Du siehst solange deine hochauflösende Studio-Collage.'
       );
     }
   };
@@ -98,7 +98,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
   const handleSaveLookbook = async () => {
     await saveOutfit(outfit);
     setSavedToLookbook(true);
-    showToast('Anprobe im Lookbook gesichert ✓');
+    showToast('Anprobe im Lookbook gespeichert ✓');
   };
 
   return (
@@ -135,7 +135,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
                 color: view === mode ? 'var(--text-on-gold)' : 'var(--text-on-dark-secondary)',
               }}
             >
-              {mode === 'front' ? 'Ganzkörper' : 'Rückansicht'}
+              {mode === 'front' ? 'Vorne' : 'Rücken'}
             </button>
           ))}
         </div>
@@ -182,7 +182,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
                     color: 'var(--text-on-dark-primary)',
                   }}
                 >
-                  Stoffe & Silhouette werden angepasst…
+                  Schnitt & Fall werden angepasst…
                 </span>
               </div>
             )}
@@ -194,7 +194,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
                   className="btn-gold px-4 py-2.5 rounded-full text-[13px] inline-flex items-center gap-2 shadow-md"
                 >
                   <Sparkles className="w-4 h-4" />
-                  Anprobe auf Twin starten (On-Demand)
+                  Auf meinem Twin anprobieren
                 </button>
               </div>
             )}
@@ -237,8 +237,8 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
         </p>
         <p style={{ color: 'var(--text-on-dark-primary)' }}>
           {view === 'back'
-            ? 'Rückansicht prüft Ausschnitttiefe und Mantellänge. Ideal für rückenfreie Schnitte mit Hochsteckfrisur.'
-            : `Abgestimmt auf ${profile.bodyType}-Proportionen in ${profile.clothingSize}. Schuh-Regel aktiv: ${profile.shoeFitRule}.`}
+            ? 'Zeigt Ausschnitttiefe und Mantellänge von hinten — ideal, wenn du den Rücken frei tragen willst.'
+            : `Abgestimmt auf deine ${profile.bodyType}-Proportionen in ${profile.clothingSize}. Schuh-Regel aktiv: ${profile.shoeFitRule}.`}
         </p>
       </div>
 

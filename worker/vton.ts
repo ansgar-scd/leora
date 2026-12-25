@@ -95,7 +95,7 @@ export async function renderVirtualTryOn(
   return {
     ok: false,
     fallbackReason:
-      'Die kostenlose Hugging-Face-VTON-Queue (IDM-VTON / CatVTON) ist aktuell überlastet oder im Standby. Du siehst stattdessen deine hochauflösende Studio-Collage.',
+      'Die Live-Anprobe macht gerade eine kurze Pause, weil viel los ist. Du siehst solange deine hochauflösende Studio-Collage.',
   };
 }
 

@@ -185,24 +185,24 @@ export function evaluateOutfitHarmony(items: WardrobeItem[]): {
 
   let score = 91;
   let explanation =
-    'Ruhige, ausbalancierte Farbpalette, die deinen warmen Unterton und deine braunen Augen unterstreicht.';
+    'Eine weiche, ausbalancierte Palette, die deinen warmen Unterton und deine braunen Augen unterstreicht.';
 
   if (hasBurgundy && (hasCream || hasCamel) && hasGold) {
     score = 98;
     explanation =
-      'Tiefes Weinrot verleiht warmem Creme und Camel elegante Tiefe — Gold-Akzente verbinden den Look nahtlos.';
+      'Tiefes Weinrot gibt Creme und Camel eine ruhige, luxuriöse Tiefe — die Gold-Akzente ziehen alles zusammen.';
   } else if (hasBlack && hasBurgundy) {
     score = 97;
     explanation =
-      'Starker Abend-Kontrast aus Tiefschwarz und Weinrot; warmes Gold bricht die Strenge perfekt auf.';
+      'Klarer Abend-Kontrast aus Tiefschwarz und Weinrot; warmes Gold nimmt dem Look jede Strenge.';
   } else if (hasBlack && hasCream) {
     score = 95;
     explanation =
-      'Zeitloser Hell-Dunkel-Kontrast mit klarer Linienführung — ideal für Büro und City-Termine.';
+      'Zeitloses Hell-Dunkel mit sauberer Linie — wirkt im Büro genauso souverän wie danach in der Stadt.';
   } else if (swatches.length <= 2) {
     score = 94;
     explanation =
-      'Monochrome Eleganz streckt deine 1,70 m Silhouette optisch und wirkt besonders hochwertig.';
+      'Monochrome Töne strecken deine 1,70 m Silhouette und lassen selbst schlichte Schnitte sofort edel wirken.';
   }
 
   return { score, swatches, explanation };

@@ -35,9 +35,9 @@ export const INITIAL_PROFILE: UserProfile = {
   ],
   shoeSizeRange: '40–41',
   shoeWidthNote: 'Breite Füße · Wide Fit bevorzugt',
-  shoeFitRule: 'Wide Fit → Gr. 40 | Schmal geschnitten → Gr. 41',
+  shoeFitRule: 'Wide Fit → Gr. 40 | Schmaler Schnitt → Gr. 41',
   preferredShoeLines: ['ASOS Wide Fit', 'Zara Wide Fit', 'Mango'],
-  preferredCuts: ['Tailliert', 'Körperbetont', 'Rückenbetont'],
+  preferredCuts: ['Tailliert', 'Körperbetont', 'Rückenfrei'],
   wishlistShops: ['Zara', 'Mango', 'Zalando', 'Massimo Dutti'],
   fragranceDirection: 'Warm-floral, intensiv',
   makeupComfort: 'Soft Glam',
@@ -139,7 +139,7 @@ export const SEED_WARDROBE_ITEMS: WardrobeItem[] = [
     size: 'S',
     colorName: 'Creme',
     colorSwatch: '#F7F2E8',
-    cutTags: ['Lässig', 'Dekolleté-betont'],
+    cutTags: ['Lässig', 'Dekolleté-Fokus'],
     material: 'Satin-Seide',
     seasons: ['Frühling', 'Sommer', 'Herbst', 'Winter'],
     occasions: ['Arbeit', 'Date Night', 'Event'],
@@ -158,7 +158,7 @@ export const SEED_WARDROBE_ITEMS: WardrobeItem[] = [
     size: 'S',
     colorName: 'Schwarz',
     colorSwatch: '#1B181C',
-    cutTags: ['Körperbetont', 'Dekolleté-betont'],
+    cutTags: ['Körperbetont', 'Dekolleté-Fokus'],
     material: 'Viskose-Feinstrick',
     seasons: ['Frühling', 'Herbst', 'Winter'],
     occasions: ['Date Night', 'Geburtstag', 'Event'],
@@ -177,7 +177,7 @@ export const SEED_WARDROBE_ITEMS: WardrobeItem[] = [
     size: 'S',
     colorName: 'Schwarz',
     colorSwatch: '#171418',
-    cutTags: ['Körperbetont', 'Rückenbetont'],
+    cutTags: ['Körperbetont', 'Rückenfrei'],
     material: 'Krepp-Satin',
     seasons: ['Frühling', 'Sommer', 'Herbst', 'Winter'],
     occasions: ['Date Night', 'Geburtstag', 'Event'],
@@ -196,7 +196,7 @@ export const SEED_WARDROBE_ITEMS: WardrobeItem[] = [
     size: 'S',
     colorName: 'Weinrot',
     colorSwatch: '#6D1428',
-    cutTags: ['Körperbetont', 'Dekolleté-betont'],
+    cutTags: ['Körperbetont', 'Dekolleté-Fokus'],
     material: 'Satin',
     seasons: ['Frühling', 'Herbst', 'Winter'],
     occasions: ['Date Night', 'Event', 'Geburtstag'],
@@ -325,7 +325,7 @@ export const SEED_WARDROBE_ITEMS: WardrobeItem[] = [
   {
     id: 'item-necklace-gold',
     section: 'jewelry',
-    category: 'Halsketten',
+    category: 'Ketten',
     name: 'Layered Gliederkette',
     brand: 'Atelier',
     size: 'One Size',
@@ -418,7 +418,7 @@ export const SEED_PERFUMES: PerfumeItem[] = [
     seasons: ['Herbst', 'Winter'],
     occasions: ['Date Night', 'Geburtstag', 'Event'],
     image: STUDIO_ART.perfumeYslLibre,
-    description: 'Sinnliche, warme Vanille-Orangenblüte — ideal für kühle Abende und selbstbewusste Auftritte.',
+    description: 'Warme Vanille trifft auf intensive Orangenblüte — gemacht für kühle Abende, an denen man Eindruck hinterlässt.',
   },
   {
     id: 'perfume-chloe-intense',
@@ -433,7 +433,7 @@ export const SEED_PERFUMES: PerfumeItem[] = [
     seasons: ['Frühling', 'Herbst', 'Winter'],
     occasions: ['Alltag', 'Arbeit', 'Date Night'],
     image: STUDIO_ART.perfumeChloe,
-    description: 'Moderne, samtige Rose auf warmem Holz — edel im Büro und charmant am Nachmittag.',
+    description: 'Samtige Rose auf weichem Holz — gepflegt im Büro, mühelos charmant am Nachmittag.',
   },
   {
     id: 'perfume-prada-paradoxe-intense',
@@ -450,7 +450,7 @@ export const SEED_PERFUMES: PerfumeItem[] = [
     image: STUDIO_ART.perfumePrada,
     priceHint: 'ca. 98 € · 50 ml',
     shopUrl: 'https://www.douglas.de/de/search?q=Prada+Paradoxe+Intense',
-    description: 'Passt perfekt zu deiner Liebe für warme, intensive Blüten mit moderner Amber-Tiefe.',
+    description: 'Trifft genau deinen Geschmack für warme, intensive Blüten mit moderner Amber-Tiefe.',
   },
   {
     id: 'perfume-dior-hypnotic',
@@ -467,7 +467,7 @@ export const SEED_PERFUMES: PerfumeItem[] = [
     image: STUDIO_ART.perfumeMaison,
     priceHint: 'ca. 112 € · 50 ml',
     shopUrl: 'https://www.douglas.de/de/search?q=Dior+Hypnotic+Poison+EDP',
-    description: 'Tiefe Mandel-Vanille-Wärme als luxuriöse Ergänzung zu YSL Libre Intense.',
+    description: 'Sinnliche Mandel-Vanille-Wärme — die perfekte, noch tiefere Ergänzung zu deinem YSL Libre Intense.',
   },
 ];
 
@@ -484,7 +484,7 @@ export const PERFUME_CATALOG_DATABASE: Omit<PerfumeItem, 'id' | 'owned'>[] = [
     seasons: ['Herbst', 'Winter'],
     occasions: ['Date Night', 'Geburtstag', 'Event'],
     image: STUDIO_ART.perfumeYslLibre,
-    description: 'Cremige Vanille trifft auf warmen Espresso für lange Abende.',
+    description: 'Cremige Vanille und dunkler Espresso — gemacht für lange Nächte.',
   },
   {
     name: 'Good Girl Blush Elixir',
@@ -497,7 +497,7 @@ export const PERFUME_CATALOG_DATABASE: Omit<PerfumeItem, 'id' | 'owned'>[] = [
     seasons: ['Herbst', 'Winter', 'Frühling'],
     occasions: ['Date Night', 'Event'],
     image: STUDIO_ART.perfumePrada,
-    description: 'Verführerisch-warme Rose mit goldener Vanille-Basis.',
+    description: 'Warme Rose auf goldener Vanille, weich und verführerisch.',
   },
   {
     name: 'My Way Intense',
@@ -510,7 +510,7 @@ export const PERFUME_CATALOG_DATABASE: Omit<PerfumeItem, 'id' | 'owned'>[] = [
     seasons: ['Frühling', 'Herbst', 'Winter'],
     occasions: ['Alltag', 'Date Night', 'Event'],
     image: STUDIO_ART.perfumeChloe,
-    description: 'Strahlende weiße Blüten auf cremigem Sandelholz.',
+    description: 'Strahlende weiße Blüten, geerdet durch cremiges Sandelholz.',
   },
   {
     name: 'Burberry Goddess',
@@ -523,7 +523,7 @@ export const PERFUME_CATALOG_DATABASE: Omit<PerfumeItem, 'id' | 'owned'>[] = [
     seasons: ['Herbst', 'Winter', 'Frühling'],
     occasions: ['Alltag', 'Arbeit', 'Date Night'],
     image: STUDIO_ART.perfumeMaison,
-    description: 'Dreifache Vanille mit eleganter Lavendel-Frische.',
+    description: 'Dreifache Vanille mit einem Hauch kühlem Lavendel — modern und süchtig machend.',
   },
   {
     name: 'La Vie Est Belle L’Elixir',
@@ -536,7 +536,7 @@ export const PERFUME_CATALOG_DATABASE: Omit<PerfumeItem, 'id' | 'owned'>[] = [
     seasons: ['Herbst', 'Winter'],
     occasions: ['Date Night', 'Geburtstag', 'Event'],
     image: STUDIO_ART.perfumePrada,
-    description: 'Samtige Himbeere und warme Kakaobutter — tief und elegant.',
+    description: 'Samtige Himbeere trifft auf warme Kakaobutter — tief, weich und eigenständig.',
   },
 ];
 
@@ -544,11 +544,11 @@ export const SEED_OUTFITS: Outfit[] = [
   {
     id: 'outfit-birthday-evening',
     title: 'Samt & Silhouette',
-    subtitle: 'Geburtstag · Körperbetont & Rückenbetont',
+    subtitle: 'Geburtstag · Körperbetont & Rückenfrei',
     occasion: 'Geburtstag',
     matchScore: 98,
     stylingNote:
-      'Der weinrote Wollmantel hält draußen warm, drinnen setzt der Rückenausschnitt deine Sanduhr-Silhouette perfekt in Szene.',
+      'Draußen wärmt der weinrote Wollmantel, drinnen übernimmt der Rückenausschnitt und setzt deine Sanduhr-Silhouette in Szene.',
     itemIds: [
       'item-coat-burgundy',
       'item-dress-black-backless',
@@ -562,7 +562,7 @@ export const SEED_OUTFITS: Outfit[] = [
         category: 'Schuhe',
         shop: 'Zara',
         price: '49,95 €',
-        fitBadge: 'Schmaler Schnitt · Gr. 41 empfohlen',
+        fitBadge: 'Schmaler Schnitt · Gr. 41',
         image: STUDIO_ART.slingbacksBurgundy,
         shopUrl: 'https://www.zara.com/de/de/search?searchTerm=slingback+weinrot',
         reason: 'Streckt das Bein zum Midi-Kleid und greift das Weinrot des Mantels auf.',
@@ -583,12 +583,12 @@ export const SEED_OUTFITS: Outfit[] = [
   },
   {
     id: 'outfit-autumn-chic',
-    title: 'Burgund & Camel Leora',
+    title: 'Burgund & Camel',
     subtitle: 'Alltag · Tailliert & Warm',
     occasion: 'Alltag',
     matchScore: 96,
     stylingNote:
-      'Warmes Creme am Gesicht bringt deine braunen Augen zum Strahlen; der taillierte Mantel rahmt die High-Waist-Hose.',
+      'Weiches Creme am Gesicht bringt deine braunen Augen zum Leuchten; der taillierte Mantel rahmt die High-Waist-Hose sauber ein.',
     itemIds: [
       'item-coat-burgundy',
       'item-knit-cream',
@@ -608,7 +608,7 @@ export const SEED_OUTFITS: Outfit[] = [
     occasion: 'Arbeit',
     matchScore: 95,
     stylingNote:
-      'Fließende Seide unter dem taillierten Blazer schafft Balance zwischen Komfort und Präsenz.',
+      'Fließende Seide unter dem taillierten Blazer — bequem genug für den ganzen Tag, aber mit klarer Präsenz.',
     itemIds: [
       'item-blazer-black',
       'item-blouse-ivory',
@@ -636,7 +636,7 @@ export const SEED_WEAR_LOGS: WearLog[] = [
   {
     id: 'log-2',
     outfitId: 'outfit-autumn-chic',
-    outfitTitle: 'Burgund & Camel Leora',
+    outfitTitle: 'Burgund & Camel',
     occasion: 'Alltag',
     itemIds: ['item-coat-burgundy', 'item-knit-cream', 'item-trousers-camel', 'item-boots-burgundy'],
     wornDate: '2026-12-10',
@@ -648,7 +648,7 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
   {
     id: 'msg-welcome',
     role: 'assistant',
-    text: 'Willkommen zurück, Emily! Dein Profil (21, 1,70 m, S, Sanduhr, Wide Fit 40–41) und das aktuelle Wetter sind aktiv. Wofür darf Leora dich heute stylen?',
+    text: 'Hi Emily! Dein Profil (21, 1,70 m, S, Sanduhr, Wide Fit 40–41) und das aktuelle Wetter sind schon drin. Was steht heute an?',
     timestamp: '09:30',
   },
 ];

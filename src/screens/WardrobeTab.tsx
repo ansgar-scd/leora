@@ -39,7 +39,7 @@ const CLOTHING_CATEGORIES: ('Alle' | ClothingCategory)[] = [
 
 const JEWELRY_CATEGORIES: ('Alle' | JewelryCategory)[] = [
   'Alle',
-  'Halsketten',
+  'Ketten',
   'Ohrringe',
   'Ringe & Armbänder',
   'Uhren',
@@ -168,7 +168,7 @@ export const WardrobeTab: React.FC = () => {
           <div>
             <h1 className="font-display text-[32px] leading-tight">Schrank</h1>
             <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              {totalCount} Teile in deiner Sammlung
+              {totalCount} Teile in deiner Garderobe
             </p>
           </div>
           <button
@@ -180,7 +180,7 @@ export const WardrobeTab: React.FC = () => {
             className="btn-gold px-4 py-2 rounded-full text-[13px] inline-flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            Importieren
+            Hinzufügen
           </button>
         </div>
 
@@ -194,7 +194,7 @@ export const WardrobeTab: React.FC = () => {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Suche z. B. Top abends, Goldkette…"
+            placeholder="Suche z. B. Satin-Top, Goldkette…"
             className="w-full pl-10 pr-4 py-2.5 rounded-2xl surface-satin text-[#FAF6EE] placeholder:text-[#D9C2C7]/60 outline-none"
           />
         </div>
@@ -356,7 +356,7 @@ export const WardrobeTab: React.FC = () => {
               >
                 <span className="inline-flex items-center gap-2 text-[13px] font-semibold">
                   <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                  Schmuck-Tipp zum heutigen Outfit
+                  Passt zum heutigen Look
                 </span>
                 {jewelryTipOpen ? (
                   <ChevronUp className="w-4 h-4" style={{ color: 'var(--text-on-dark-secondary)' }} />
@@ -366,7 +366,7 @@ export const WardrobeTab: React.FC = () => {
               </button>
               {jewelryTipOpen && (
                 <p className="text-[12px] mt-2 leading-relaxed" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                  Zu deinem heutigen Weinrot- & Creme-Look harmonieren deine 18k-Gold-Creolen mit der Layered Gliederkette und der weinroten Ledertasche mit Gold-Hardware.
+                  Zu Weinrot und Creme wirken deine 18k-Gold-Creolen mit der Layered Gliederkette besonders warm — die weinrote Ledertasche greift die Gold-Details auf.
                 </p>
               )}
             </div>
@@ -457,7 +457,7 @@ export const WardrobeTab: React.FC = () => {
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-[20px]">Deine Parfums</h2>
                 <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                  {ownedPerfumes.length} im Besitz
+                  {ownedPerfumes.length} im Schrank
                 </span>
               </div>
 
@@ -491,9 +491,9 @@ export const WardrobeTab: React.FC = () => {
               ))}
             </div>
 
-            {/* Sektion 2: Passend zu deinem Duft-Stil (ONLINE-TIPP) */}
+            {/* Sektion 2: Könnte dir gefallen (Entdeckung) */}
             <div className="space-y-2.5">
-              <h2 className="font-display text-[20px]">Passend zu deinem Duft-Stil</h2>
+              <h2 className="font-display text-[20px]">Könnte dir gefallen</h2>
               {discoveryPerfumes.map((p) => (
                 <div
                   key={p.id}
@@ -506,7 +506,7 @@ export const WardrobeTab: React.FC = () => {
                       className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1"
                       style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-on-gold)' }}
                     >
-                      ONLINE-TIPP
+                      Entdeckung
                     </span>
                     <h3
                       className="font-display text-[17px] leading-snug"
@@ -592,17 +592,17 @@ export const WardrobeTab: React.FC = () => {
             <div className="space-y-2">
               {[
                 {
-                  label: 'Nur Teile „In der Wäsche“',
+                  label: 'Nur Teile in der Wäsche',
                   checked: onlyLaundry,
                   toggle: () => setOnlyLaundry((v) => !v),
                 },
                 {
-                  label: 'Lange nicht getragen (> 30 Tage)',
+                  label: 'Über 30 Tage nicht getragen',
                   checked: onlyLongUnworn,
                   toggle: () => setOnlyLongUnworn((v) => !v),
                 },
                 {
-                  label: 'Mini-Badge (Marke & Größe) auf Kacheln',
+                  label: 'Marke & Größe auf Kacheln zeigen',
                   checked: profile.showGridBadges,
                   toggle: () => updateProfile({ showGridBadges: !profile.showGridBadges }),
                 },
@@ -632,7 +632,7 @@ export const WardrobeTab: React.FC = () => {
               onClick={() => setFilterOpen(false)}
               className="btn-gold w-full py-3.5 rounded-full text-[14px]"
             >
-              Anwenden
+              Fertig
             </button>
           </Drawer.Content>
         </Drawer.Portal>
@@ -667,7 +667,7 @@ export const WardrobeTab: React.FC = () => {
                   className="w-full surface-satin rounded-2xl px-4 py-3.5 text-left text-[14px] font-medium flex items-center gap-3"
                 >
                   <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                  Outfit damit erstellen
+                  Look damit stylen
                 </button>
                 <button
                   type="button"
@@ -678,7 +678,7 @@ export const WardrobeTab: React.FC = () => {
                   className="w-full surface-satin rounded-2xl px-4 py-3.5 text-left text-[14px] font-medium flex items-center gap-3"
                 >
                   <Check className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                  Als heute getragen markieren
+                  Heute getragen
                 </button>
                 <button
                   type="button"
@@ -686,14 +686,14 @@ export const WardrobeTab: React.FC = () => {
                     const nextStatus = contextItem.status === 'laundry' ? 'available' : 'laundry';
                     await updateWardrobeItem(contextItem.id, { status: nextStatus });
                     showToast(
-                      nextStatus === 'laundry' ? 'In die Wäsche gelegt' : 'Wieder verfügbar'
+                      nextStatus === 'laundry' ? 'In der Wäsche' : 'Zurück im Schrank'
                     );
                     setContextItem(null);
                   }}
                   className="w-full surface-satin rounded-2xl px-4 py-3.5 text-left text-[14px] font-medium flex items-center gap-3"
                 >
                   <Shirt className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                  {contextItem.status === 'laundry' ? 'Aus der Wäsche holen' : 'In die Wäsche'}
+                  {contextItem.status === 'laundry' ? 'Wieder frisch' : 'In die Wäsche'}
                 </button>
                 <button
                   type="button"
@@ -705,7 +705,7 @@ export const WardrobeTab: React.FC = () => {
                   style={{ color: 'var(--state-danger)' }}
                 >
                   <Trash2 className="w-4 h-4" />
-                  Löschen
+                  Entfernen
                 </button>
               </div>
             )}

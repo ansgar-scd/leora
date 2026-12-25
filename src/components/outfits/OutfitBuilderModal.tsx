@@ -27,7 +27,7 @@ const SLOTS: SlotDef[] = [
   { key: 'top', label: 'Oberteil / Kleid', categories: ['Oberteile', 'Kleider'] },
   { key: 'bottom', label: 'Unterteil', categories: ['Hosen & Röcke'] },
   { key: 'shoes', label: 'Schuhe', categories: ['Schuhe'] },
-  { key: 'jewelry', label: 'Schmuck', categories: ['Ohrringe', 'Halsketten', 'Uhren', 'Ringe & Armbänder'] },
+  { key: 'jewelry', label: 'Schmuck', categories: ['Ohrringe', 'Ketten', 'Uhren', 'Ringe & Armbänder'] },
   { key: 'bag', label: 'Tasche', categories: ['Taschen', 'Gürtel'] },
 ];
 
@@ -117,7 +117,7 @@ export const OutfitBuilderModal: React.FC = () => {
       next[slot.key] = pick.id;
     }
     setSlotSelection(next);
-    showToast('Ungesperrte Slots harmonisch ergänzt ✨');
+    showToast('Freie Slots passend ergänzt');
   };
 
   const buildOutfitObject = (): Outfit => ({
@@ -163,8 +163,8 @@ export const OutfitBuilderModal: React.FC = () => {
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'slots', label: 'Slot-Modus' },
-            { value: 'canvas', label: 'Freier Canvas' },
+            { value: 'slots', label: 'Slots' },
+            { value: 'canvas', label: 'Freies Board' },
           ]}
         />
 
@@ -173,7 +173,7 @@ export const OutfitBuilderModal: React.FC = () => {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Name des Outfits"
+            placeholder="Name für deinen Look"
             className="flex-1 px-3.5 py-2 rounded-xl surface-satin text-[#FAF6EE] outline-none"
           />
           <select
@@ -190,7 +190,7 @@ export const OutfitBuilderModal: React.FC = () => {
         </div>
       </div>
 
-      {/* Hauptbereich: Slot-Modus oder Freier Canvas */}
+      {/* Hauptbereich: Slot-Modus oder Freies Board */}
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
         {mode === 'slots' ? (
           <>
@@ -235,7 +235,7 @@ export const OutfitBuilderModal: React.FC = () => {
                         />
                       ) : (
                         <span className="text-[10px]" style={{ color: 'var(--text-on-cream-secondary)' }}>
-                          Leer
+                          Noch frei
                         </span>
                       )}
                     </div>
@@ -245,7 +245,7 @@ export const OutfitBuilderModal: React.FC = () => {
                         {slot.label}
                       </p>
                       <p className="text-[13px] font-semibold truncate">
-                        {currentItem?.name ?? 'Kein Teil gewählt'}
+                        {currentItem?.name ?? 'Noch frei'}
                       </p>
                       {currentItem && (
                         <p className="text-[11px] truncate" style={{ color: 'var(--text-on-dark-secondary)' }}>
@@ -290,10 +290,10 @@ export const OutfitBuilderModal: React.FC = () => {
             </div>
           </>
         ) : (
-          /* Freier Canvas (Drag & Scale) */
+          /* Freies Board (Drag & Scale) */
           <div className="space-y-2">
             <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              Ziehe die Teile frei über das Lookbook-Canvas und passe ihre Größe an.
+              Zieh deine Teile frei aufs Board und pass ihre Größe an.
             </p>
             <div
               className="relative w-full h-[360px] rounded-[22px] overflow-hidden"
@@ -356,10 +356,10 @@ export const OutfitBuilderModal: React.FC = () => {
           </div>
         )}
 
-        {/* KI-Harmonie-Leiste: Echte Farbfelder OHNE Hex-Codes! */}
+        {/* Look-Harmonie-Leiste: Echte Farbfelder OHNE Hex-Codes! */}
         <div className="surface-satin rounded-2xl p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold">KI-Styling-Harmonie</span>
+            <span className="text-[12px] font-semibold">Look-Harmonie</span>
             <span className="text-[12px] font-bold" style={{ color: 'var(--accent-gold)' }}>
               {harmony.score}% Match
             </span>
@@ -403,7 +403,7 @@ export const OutfitBuilderModal: React.FC = () => {
           }}
           className="tap-scale flex-1 py-3.5 rounded-full surface-satin text-[13px] font-semibold"
         >
-          Als Outfit speichern
+          Look speichern
         </button>
         <button
           type="button"

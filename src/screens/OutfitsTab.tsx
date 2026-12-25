@@ -11,7 +11,7 @@ const FILTER_PILLS = [
   'Date Night',
   'Arbeit',
   'Freizeit',
-  'Wochenende / Packliste',
+  'Wochenende',
 ] as const;
 
 export const OutfitsTab: React.FC = () => {
@@ -58,7 +58,7 @@ export const OutfitsTab: React.FC = () => {
               className="btn-gold px-3.5 py-2 rounded-full text-[13px] inline-flex items-center gap-1"
             >
               <Plus className="w-4 h-4" />
-              Selbst bauen
+              Neuer Look
             </button>
           </div>
         </div>
@@ -73,7 +73,7 @@ export const OutfitsTab: React.FC = () => {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Gespeicherte Looks durchsuchen…"
+            placeholder="Looks durchsuchen…"
             className="w-full pl-10 pr-4 py-2.5 rounded-2xl surface-satin text-[#FAF6EE] placeholder:text-[#D9C2C7]/60 outline-none"
           />
         </div>
@@ -105,9 +105,9 @@ export const OutfitsTab: React.FC = () => {
       <div className="flex-1 overflow-y-auto px-4 pb-6">
         {filteredOutfits.length === 0 ? (
           <div className="surface-satin rounded-2xl p-6 text-center space-y-2 mt-2">
-            <p className="font-display text-[19px]">Keine Outfits in dieser Ansicht</p>
+            <p className="font-display text-[19px]">Hier ist es noch leer</p>
             <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              Erstelle deinen nächsten Look über „+ Selbst bauen“ oder den KI-Stylist.
+              Stell dir deinen nächsten Look im Builder zusammen oder frag den Stylist.
             </p>
           </div>
         ) : (

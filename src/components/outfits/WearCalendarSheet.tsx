@@ -29,7 +29,7 @@ export const WearCalendarSheet: React.FC<WearCalendarSheetProps> = ({ open, onCl
             <div>
               <Drawer.Title className="font-display text-[22px]">Tragekalender</Drawer.Title>
               <Drawer.Description className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                Historie & 7-Tage-Cooldown für Oberteile und Kleider
+                Deine letzten Looks · 7 Tage Pause für Oberteile & Kleider
               </Drawer.Description>
             </div>
             <button
@@ -45,7 +45,7 @@ export const WearCalendarSheet: React.FC<WearCalendarSheetProps> = ({ open, onCl
           <div className="px-4 overflow-y-auto flex-1 space-y-2.5 pb-2">
             {wearLogs.length === 0 ? (
               <div className="surface-satin rounded-2xl p-6 text-center text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                Noch keine getragenen Outfits geloggt. Tippe auf „Dieses Outfit tragen ✓“ im Tab Heute.
+                Noch keine Looks eingetragen. Tippe im Tab „Heute“ auf „Heute tragen ✓“, um deinen ersten festzuhalten.
               </div>
             ) : (
               wearLogs.map((log) => {
@@ -75,7 +75,7 @@ export const WearCalendarSheet: React.FC<WearCalendarSheetProps> = ({ open, onCl
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                        Anlass: {log.occasion}
+                        {log.occasion}
                       </span>
                       {inCooldown && (
                         <span
@@ -83,7 +83,7 @@ export const WearCalendarSheet: React.FC<WearCalendarSheetProps> = ({ open, onCl
                           style={{ backgroundColor: '#3A0B14', color: 'var(--accent-gold)' }}
                         >
                           <ShieldCheck className="w-3 h-3" />
-                          Cooldown ({7 - daysAgo}T)
+                          Noch {7 - daysAgo}T Pause
                         </span>
                       )}
                     </div>

@@ -31,8 +31,8 @@ type EditCardKey =
 const ALL_CUTS: CutTag[] = [
   'Tailliert',
   'Körperbetont',
-  'Rückenbetont',
-  'Dekolleté-betont',
+  'Rückenfrei',
+  'Dekolleté-Fokus',
   'Lässig',
   'Oversized',
   'Warm / Layering',
@@ -77,7 +77,7 @@ export const ProfileTab: React.FC = () => {
       await updateProfile({ wishlistShops: [...profile.wishlistShops, clean] });
     }
     setNewShopDomain('');
-    showToast(`${clean} zu Wunsch-Shops hinzugefügt ✓`);
+    showToast(`${clean} zu deinen Shops hinzugefügt ✓`);
   };
 
   const handleExportJson = async () => {
@@ -89,7 +89,7 @@ export const ProfileTab: React.FC = () => {
     a.download = `leora-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('JSON-Export heruntergeladen ✓');
+    showToast('Backup (JSON) heruntergeladen ✓');
   };
 
   const handleCopyToken = async () => {
@@ -118,7 +118,7 @@ export const ProfileTab: React.FC = () => {
               {profile.name}, {profile.age}
             </h1>
             <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              Dein Leora-Profil · Maße, Farbtyp & Twin
+              Maße, Farbtyp & dein Twin
             </p>
           </div>
         </div>
@@ -143,7 +143,7 @@ export const ProfileTab: React.FC = () => {
             <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--accent-gold)' }}>
               Digitaler Twin
             </p>
-            <h2 className="font-display text-[19px]">Anprobe-Referenz aktiv</h2>
+            <h2 className="font-display text-[19px]">Anprobe-Twin aktiv</h2>
           </div>
           <ChevronRight className="w-4 h-4" style={{ color: 'var(--text-on-dark-secondary)' }} />
         </div>
@@ -164,9 +164,9 @@ export const ProfileTab: React.FC = () => {
             />
           </div>
           <div className="flex-1 min-w-0 space-y-1">
-            <p className="text-[12px] font-medium">Front + Rückansicht hinterlegt</p>
+            <p className="text-[12px] font-medium">Front & Rücken hinterlegt</p>
             <p className="text-[11px] leading-snug" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              Datenschutz: Deine Twin-Fotos werden niemals an offene Mood-Endpoints gesendet und nur lokal / privat für On-Demand-Anproben genutzt.
+              Deine Fotos bleiben privat — sie werden ausschließlich auf deinen Wunsch für deine Anprobe genutzt und niemals geteilt.
             </p>
           </div>
         </div>
@@ -190,7 +190,7 @@ export const ProfileTab: React.FC = () => {
         </p>
         <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
           {profile.optionalMeasurements.isEstimatedFromSize
-            ? 'Exakte Maße optional · Richtwert aus Größe S aktiv'
+            ? 'Genaue Maße optional · Richtwert für S aktiv'
             : `Brust ${profile.optionalMeasurements.bustCm} cm · Taille ${profile.optionalMeasurements.waistCm} cm · Hüfte ${profile.optionalMeasurements.hipCm} cm`}
         </p>
       </button>
@@ -246,7 +246,7 @@ export const ProfileTab: React.FC = () => {
           {profile.shoeFitRule}
         </p>
         <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-          Linien: {profile.preferredShoeLines.join(' · ')}
+          Favoriten: {profile.preferredShoeLines.join(' · ')}
         </p>
       </button>
 
@@ -371,7 +371,7 @@ export const ProfileTab: React.FC = () => {
                   <div className="surface-satin rounded-2xl p-3.5 flex items-start gap-2.5 text-[12px]">
                     <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-gold)' }} />
                     <p style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Deine Twin-Fotos bleiben lokal in IndexedDB bzw. privat in deinem eigenen R2-Bucket. Niemals geteilt, niemals für offene Mood-Visuals verwendet.
+                      Deine Twin-Fotos bleiben strikt privat — lokal auf deinem Gerät oder in deinem persönlichen Cloud-Speicher. Niemals öffentlich, niemals für Inspirationen oder Dritte genutzt.
                     </p>
                   </div>
                 </div>
@@ -485,7 +485,7 @@ export const ProfileTab: React.FC = () => {
                   </label>
                   <label className="block space-y-1">
                     <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Aktive Größen-Regel
+                      Größen-Regel
                     </span>
                     <input
                       type="text"
@@ -502,7 +502,7 @@ export const ProfileTab: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <p className="text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Standard-Schnitte
+                      Lieblings-Schnitte
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {ALL_CUTS.map((cut) => {
@@ -533,7 +533,7 @@ export const ProfileTab: React.FC = () => {
 
                   <div className="space-y-2">
                     <p className="text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Wunsch-Shops (+ freie Domain hinzufügen)
+                      Lieblings-Shops (+ eigene Website)
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {profile.wishlistShops.map((shop) => (
@@ -566,7 +566,7 @@ export const ProfileTab: React.FC = () => {
                         className="btn-gold px-4 rounded-xl text-[13px] inline-flex items-center gap-1"
                       >
                         <Plus className="w-4 h-4" />
-                        Website
+                        Shop
                       </button>
                     </div>
                   </div>
@@ -589,7 +589,7 @@ export const ProfileTab: React.FC = () => {
                   </label>
                   <div className="space-y-1.5">
                     <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Make-up-Komfortlevel
+                      Make-up-Vibe
                     </span>
                     <div className="grid grid-cols-3 gap-2">
                       {(['Natürlich', 'Soft Glam', 'Abend-Glam'] as const).map((lvl) => (
@@ -619,13 +619,13 @@ export const ProfileTab: React.FC = () => {
               {/* Einstellungen (Sync, Pairing, Web Push, ComfyUI, Export, Shortcut & Scriptable) */}
               {editSheet === 'settings' && (
                 <div className="space-y-3.5">
-                  {/* Single-Token Pairing */}
+                  {/* Geräte koppeln (Pairing-Token) */}
                   <div className="surface-satin rounded-2xl p-3.5 space-y-2">
                     <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--accent-gold)' }}>
-                      Sync & Single-Token-Pairing
+                      Geräte koppeln (Pairing-Token)
                     </p>
                     <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Kein E-Mail-/Passwort-Konto nötig. Nutze diesen Token zum Koppeln weiterer Geräte oder für deinen iOS-Kurzbefehl:
+                      Kein Konto, kein Passwort. Kopiere diesen Token, um ein weiteres Gerät oder deinen iOS-Kurzbefehl zu verbinden:
                     </p>
                     <div className="flex items-center justify-between gap-2 bg-[#3A0B14] rounded-xl px-3 py-2">
                       <code className="text-[13px] font-semibold tracking-wide">
@@ -642,12 +642,12 @@ export const ProfileTab: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Demo Starter Inventar Toggle */}
+                  {/* Beispiel-Garderobe Toggle */}
                   <div className="surface-satin rounded-2xl p-3.5 flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-[13px] font-semibold">Demo-Starter-Inventar</p>
+                      <p className="text-[13px] font-semibold">Beispiel-Garderobe</p>
                       <p className="text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                        Beispiel-Teile zum sofortigen Ausprobieren anzeigen
+                        Kuratierte Demo-Teile zum Ausprobieren anzeigen
                       </p>
                     </div>
                     <button
@@ -667,12 +667,12 @@ export const ProfileTab: React.FC = () => {
                     </button>
                   </div>
 
-                  {/* Morgen-Erinnerung (Web Push) */}
+                  {/* Morgen-Look per Push */}
                   <div className="surface-satin rounded-2xl p-3.5 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] font-semibold inline-flex items-center gap-1.5">
                         <Bell className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                        Morgen-Erinnerung (Web Push)
+                        Morgen-Look per Push
                       </span>
                       <input
                         type="time"
@@ -688,24 +688,24 @@ export const ProfileTab: React.FC = () => {
                           const perm = await Notification.requestPermission();
                           if (perm === 'granted') {
                             await updateProfile({ morningReminderEnabled: true });
-                            showToast(`Morgen-Erinnerung um ${profile.morningReminderTime} Uhr aktiv ✓`);
+                            showToast(`Morgen-Look um ${profile.morningReminderTime} Uhr aktiv ✓`);
                             return;
                           }
                         }
-                        showToast('Web Push funktioniert nach „Zum Home-Bildschirm“ auf iOS 16.4+');
+                        showToast('Push-Mitteilungen funktionieren, sobald Leora auf deinem Home-Bildschirm liegt (iOS 16.4+)');
                       }}
                       className="btn-gold w-full py-2 rounded-full text-[12px]"
                     >
                       {profile.morningReminderEnabled
                         ? 'Morgen-Push aktiv ✓'
-                        : 'Web Push aktivieren'}
+                        : 'Push aktivieren'}
                     </button>
                   </div>
 
-                  {/* Optionaler eigener ComfyUI-Endpoint */}
+                  {/* Eigener ComfyUI-Endpoint */}
                   <div className="surface-satin rounded-2xl p-3.5 space-y-1.5">
                     <label className="text-[12px] font-semibold block">
-                      Optionaler lokaler ComfyUI-Endpoint (VTON)
+                      Eigener ComfyUI-Endpoint (optional, für Anprobe)
                     </label>
                     <input
                       type="url"
@@ -716,20 +716,20 @@ export const ProfileTab: React.FC = () => {
                     />
                   </div>
 
-                  {/* iOS Kurzbefehl & Scriptable Widget Anleitung */}
+                  {/* iOS-Kurzbefehl & Scriptable-Widget */}
                   <div className="surface-satin rounded-2xl p-3.5 space-y-1.5 text-[12px]">
                     <p className="font-semibold" style={{ color: 'var(--accent-gold)' }}>
-                      iOS Kurzbefehl & Scriptable-Widget
+                      iOS-Kurzbefehl & Scriptable-Widget
                     </p>
                     <p style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      • <strong>Teilen-Sheet:</strong> Apple-Kurzbefehl sendet URL oder Bild per <code>POST /api/import/shortcut</code> mit Header <code>X-Pairing-Token</code>.
+                      • <strong>Teilen-Sheet:</strong> Dein Apple-Kurzbefehl sendet Links oder Bilder per <code>POST /api/import/shortcut</code> mit dem Header <code>X-Pairing-Token</code> direkt in deinen Schrank.
                     </p>
                     <p style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      • <strong>Home-/Lock-Screen-Widget:</strong> Scriptable ruft <code>GET /api/widget/today</code> ab (Temperatur, Tages-Look & Deep-Link).
+                      • <strong>Home- & Lock-Screen:</strong> Scriptable lädt über <code>GET /api/widget/today</code> dein aktuelles Wetter, deinen Tages-Look und den Direkt-Link.
                     </p>
                   </div>
 
-                  {/* 1-Tap JSON-Export & Löschen */}
+                  {/* Backup exportieren & Alle Daten löschen */}
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -737,7 +737,7 @@ export const ProfileTab: React.FC = () => {
                       className="tap-scale py-3 rounded-2xl surface-satin text-[12px] font-semibold inline-flex items-center justify-center gap-1.5"
                     >
                       <Download className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-                      JSON-Export
+                      Backup exportieren (JSON)
                     </button>
                     <button
                       type="button"
@@ -749,7 +749,7 @@ export const ProfileTab: React.FC = () => {
                       style={{ color: 'var(--state-danger)' }}
                     >
                       <Trash2 className="w-4 h-4" />
-                      Daten löschen
+                      Alle Daten löschen
                     </button>
                   </div>
                 </div>

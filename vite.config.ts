@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: 'Leora',
         short_name: 'Leora',
-        description: 'Leora — Dein persönlicher Kleiderschrank, KI-Stylist, Beauty-Guide & virtuelle Anprobe',
+        description: 'Leora — Dein digitaler Kleiderschrank, persönliches Styling, Beauty-Guide & virtuelle Anprobe.',
         theme_color: '#3A0B14',
         background_color: '#3A0B14',
         display: 'standalone',

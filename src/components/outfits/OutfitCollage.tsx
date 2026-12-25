@@ -45,7 +45,7 @@ export const OutfitCollage: React.FC<OutfitCollageProps> = ({
         className="rounded-2xl p-6 text-center text-[13px]"
         style={{ backgroundColor: 'var(--bg-cream-muted)', color: 'var(--text-on-cream-secondary)' }}
       >
-        Noch keine Teile zugeordnet.
+        Noch keine Teile ausgewählt.
       </div>
     );
   }

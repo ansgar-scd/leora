@@ -19,7 +19,7 @@ export const MakeupModule: React.FC<MakeupModuleProps> = ({ outfit }) => {
   return (
     <div className="space-y-4 pb-4">
       <p className="text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-        Für {profile.eyeColor.toLowerCase()}e Augen, {profile.skinTone.toLowerCase()}en Teint & dein Komfortlevel ({profile.makeupComfort}).
+        Für {profile.eyeColor.toLowerCase()}e Augen, {profile.skinTone.toLowerCase()}en Teint & deinen Vibe ({profile.makeupComfort}).
       </p>
 
       {/* 3 typgerechte Look-Karten */}
@@ -70,10 +70,10 @@ export const MakeupModule: React.FC<MakeupModuleProps> = ({ outfit }) => {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              Was du dafür brauchst
+              Was du brauchst
             </p>
             <span className="text-[11px]" style={{ color: 'var(--accent-gold)' }}>
-              Tippen für 1-Satz-Anwendung
+              Tippen für kurzen Auftrag-Tipp
             </span>
           </div>
 

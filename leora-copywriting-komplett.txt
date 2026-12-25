@@ -1,0 +1,552 @@
+================================================================================
+LEORA — VOLLSTÄNDIGES COPYWRITING-VERZEICHNIS (ALLE SICHTBAREN USER-TEXTE)
+Stand: 25.12.2026 | Nutzerin: Emily, 21 | Sprache: Deutsch
+================================================================================
+
+
+--------------------------------------------------------------------------------
+1. APP-METADATEN, PWA-MANIFEST & HAUPTNAVIGATION
+--------------------------------------------------------------------------------
+App-Titel (Browser / Home-Screen): Leora
+Kurzname (iOS Home-Screen): Leora
+Meta-Beschreibung: Leora — Dein persönlicher Kleiderschrank, KI-Stylist, Beauty-Guide & virtuelle Anprobe.
+
+Feste 5-Tab-Bar unten (Hauptnavigation):
+- Heute
+- Schrank
+- Stylist
+- Outfits
+- Profil
+
+
+--------------------------------------------------------------------------------
+2. TAB 1: HEUTE (MORGENDLICHE ENTSCHEIDUNG)
+--------------------------------------------------------------------------------
+Eyebrow-Label: LEORA
+Überschrift: Heute
+Begrüßungs- & Wetterzeile:
+  Hallo {Name} · {Wochentag, Datum} · {Temperatur} °C · {Wetterzustand}
+  (Standard-Ort-Button: Düsseldorf / Aktueller Ort)
+
+Mögliche Wetterzustände (Open-Meteo):
+- Sonnig
+- Leicht bewölkt
+- Bedeckt
+- Neblig
+- Regen
+- Schnee
+- Schauer
+- Gewitter
+- Klar
+
+Anlass-Quick-Pills:
+- Alltag
+- Arbeit
+- Date Night
+- Geburtstag
+- Event
+
+Leerzustand (wenn Schrank leer):
+- Überschrift: Dein Schrank ist noch leer
+- Text: Füge im Tab „Schrank“ deine ersten Teile hinzu oder aktiviere das Demo-Inventar im Profil.
+
+Tages-Look-Karten (3 wischbare Karten):
+- Meta-Zeile: Look {1..3} von 3 · {Score}% Match
+- Look-Titel (Tag):
+  - Leora Signature
+  - Moderner Chic
+  - Mühelos Tailliert
+- Look-Titel (Abend):
+  - Abend-Silhouette
+  - Soft Satin & Gold
+  - Midnight Velvet Mood
+- Details-Button: Details
+- Collage-Leerzustand: Noch keine Teile zugeordnet.
+- Swap-Hinweis unter Collage: Tippe auf ein Teil für 1-Tap-Tausch aus deinem Schrank
+- Dynamische 1-Satz-Styling-Notizen:
+  - Taillierter Layer-Look für {Temp} °C in {Ort} — perfekt für deine {Figurtyp}-Silhouette.
+  - Leicht und klar für {Temp} °C — hebt deine braunen Augen mit warmen Tönen hervor.
+  - Harmonische Proportionen für {Größe} cm mit bequemem Wide-Fit-Schuhkomfort.
+  - Bewusster Kontrast aus Creme und tiefen Tönen — sofort ausgehfertig ohne Nachdenken.
+- Look-Vollenden-Leiste:
+  - Label: Look vollenden
+  - Chips: Anprobieren | Frisuren | Make-up | Parfum
+- Primär-Button: Dieses Outfit tragen ✓
+
+Bottom-Sheet „1-Tap-Item-Swap“:
+- Titel: {Kategorie} tauschen
+- Untertitel: 1 Tap tauscht „{Teil-Name}“ live aus
+- Leerzustand: Keine weiteren verfügbaren Teile in der Kategorie „{Kategorie}“ im Schrank.
+- Auswahl-Badge: Übernehmen
+
+
+--------------------------------------------------------------------------------
+3. TAB 2: SCHRANK (KLEIDUNG, SCHMUCK & PARFUMS)
+--------------------------------------------------------------------------------
+Überschrift: Schrank
+Untertitel: {Anzahl} Teile in deiner Sammlung
+Top-Button: + Importieren
+Suchleiste (Placeholder): Suche z. B. Top abends, Goldkette…
+Top-Segmented-Control: Kleidung | Schmuck | Parfums
+
+--- Bereich A: Kleidung ---
+Kategorie-Pills:
+- Alle
+- Oberteile
+- Hosen & Röcke
+- Kleider
+- Mäntel & Jacken
+- Schuhe
+
+Dynamische Farbpunkt-Filter (aus realen Schrankfarben):
+- Weinrot, Schwarz, Camel, Creme, Gold (sowie weitere erkannte Farben: Weiß, Beige, Silber, Oliv, Navy, Grau, Braun, Rosé)
+
+Kachel-Badges:
+- Status-Badge: Wäsche
+- Optionales Mini-Badge: {Marke} · {Größe}
+
+Filter-Sheet („Filter & Ansicht“):
+- Titel: Filter & Ansicht
+- Sektion: Saison -> Alle | Frühling | Sommer | Herbst | Winter
+- Schalter:
+  - Nur Teile „In der Wäsche“
+  - Lange nicht getragen (> 30 Tage)
+  - Mini-Badge (Marke & Größe) auf Kacheln
+- Button: Anwenden
+
+Long-Press Context Menu (auf Schrank-Kacheln):
+- Outfit damit erstellen
+- Als heute getragen markieren
+- In die Wäsche / Aus der Wäsche holen
+- Löschen
+
+--- Bereich B: Schmuck & Accessoires ---
+Einklappbare Karte:
+- Titel: Schmuck-Tipp zum heutigen Outfit
+- Text: Zu deinem heutigen Weinrot- & Creme-Look harmonieren deine 18k-Gold-Creolen mit der Layered Gliederkette und der weinroten Ledertasche mit Gold-Hardware.
+
+Kategorie-Pills:
+- Alle | Halsketten | Ohrringe | Ringe & Armbänder | Uhren | Taschen | Gürtel
+
+Metall-/Stil-Pills:
+- Alle | Gelbgold | Silber | Roségold | Perlen | Statement | Alltag
+
+--- Bereich C: Parfums ---
+Sektion 1:
+- Überschrift: Deine Parfums
+- Zähler: {Anzahl} im Besitz
+- Duftpyramide-Labels: Kopf: {Noten} | Basis: {Noten}
+
+Sektion 2:
+- Überschrift: Passend zu deinem Duft-Stil
+- Badge: ONLINE-TIPP
+
+--- Artikel-Detail-Screen (Push) ---
+- Header: {Teil-Name} / {Marke} · {Größe} · {Kategorie}
+- Bild-Toggle: Studio | Originalfoto
+- Sektion Status: Verfügbar | In der Wäsche | Saison-Archiv
+- Sektion Farbe & Material:
+  - Action-Link: Farbe anpassen / Fertig
+  - Zähler: {Anzahl}× getragen
+- Sektion Schnitt & Passform (1-Tap):
+  - Körperbetont | Lässig | Rückenbetont | Dekolleté-betont | Tailliert | Oversized | Warm / Layering
+- Sektion Saison: Frühling | Sommer | Herbst | Winter
+- Sektion Anlässe: Alltag | Arbeit | Date Night | Geburtstag | Event | Freizeit
+- Fixierte Footer-Buttons:
+  - Mit diesem Teil stylen
+  - Builder
+
+--- Bottom-Sheet „+ Importieren“ (4 Modi) ---
+Hauptmenü:
+- Titel: In den Schrank importieren
+- Untertitel: Wähle den schnellsten Weg für dein neues Teil
+- Zwischenablage-Hinweis (wenn Shop-URL kopiert): Shop-Link in Zwischenablage erkannt
+- Option 1: Smart Foto-Scan (Selfies & Screenshots)
+  Beschreibung: Erkennt mehrere Teile pro Foto, editierbarer Crop-Rahmen & lokale Freistellung.
+- Option 2: Kamera (Serienmodus)
+  Beschreibung: Mehrere Kleidungsstücke direkt hintereinander abfotografieren ohne Bestätigungsdialog.
+- Option 3: Shop-Link / Zwischenablage
+  Beschreibung: Zara, Mango, Zalando, Douglas — OpenGraph-Import ohne KI-Verfälschung.
+- Option 4: Parfum per Name hinzufügen
+  Beschreibung: Sofort-Suche in der Duft-Datenbank inkl. Duftpyramide & Flakon.
+
+Untertitel in Untermodi: 100 % lokal im Browser freigestellt · 0 €
+
+Modus 1 (Smart Foto-Scan):
+- Titel: Smart Foto-Scan
+- Upload-Box: Selfie oder Shop-Screenshot wählen
+- Hinweis: Mehrere Teile werden erkannt & lokal im Browser freigestellt
+- Crop-Box: Rahmen feinjustieren: {Label} | {Anzahl} Teile erkannt
+- Steuerungs-Buttons: Oben ↑ | Unten ↓ | Links ← | Rechts →
+- Primär-Button: {Anzahl} Teile freistellen & speichern / Freistellung läuft…
+
+Modus 2 (Kamera-Serienmodus):
+- Titel: Kamera-Serienmodus
+- Überschrift: Schnell-Serienaufnahme
+- Text: Jedes Foto wird automatisch auf 1024 px komprimiert und nacheinander (Queue = 1) lokal freigestellt.
+- Zähler: In dieser Session aufgenommen: {Anzahl} Teil(e) ✓
+- Button: Kamera öffnen & Teil aufnehmen
+
+Modus 3 (Shop-Link importieren):
+- Titel: Shop-Link importieren
+- Input-Placeholder: https://shop.mango.com/de/...
+- Button: Per OpenGraph importieren / Lade Produktdaten…
+- Bot-Block-Hinweis (z. B. Zara):
+  Zara blockiert automatische Link-Abrufe (Bot-Schutz). Mach kurz einen Screenshot der Produktseite und wähle „Smart Foto-Scan“ — wir schneiden das Teil sofort sauber aus.
+  (Allgemeiner Worker-Hinweis: Dieser Shop blockiert automatische Link-Abrufe (Bot-Schutz). Mach einfach einen kurzen Screenshot der Produktseite und importiere ihn per „Smart Foto-Scan“.)
+- Fallback-Button: Direkt zum Screenshot-Scan wechseln
+- Ungültige URL: Bitte gib eine gültige Shop-URL ein (z. B. https://shop.mango.com/...).
+
+Modus 4 (Parfum hinzufügen):
+- Titel: Parfum hinzufügen
+- Input-Placeholder: z. B. Black Opium, Burberry Goddess, Dior…
+- Custom-Fallback: „{Suchbegriff}“ anlegen / Live-Fallback mit dauerhaftem lokalem Cache
+
+
+--------------------------------------------------------------------------------
+4. TAB 3: STYLIST (AUSWAHL-WIZARD & FREIER CHAT)
+--------------------------------------------------------------------------------
+Überschrift: Stylist
+Top-Segmented-Control: Auswahl | Freier Chat
+Fixiertes-Teil-Banner (wenn aus Schrank übergeben): Fixiert: {Teil-Name}
+
+--- Modus A: Auswahl (Schnell-Wizard) ---
+- Sektion Anlass: Alltag | Arbeit | Date Night | Geburtstag | Event | + Eigener Anlass
+- Input Eigener Anlass (Placeholder): z. B. Vernissage, Hochzeit als Gast…
+- Sektion Schnitt & Fokus:
+  Körperbetont | Lässig | Rückenbetont | Dekolleté-betont | Tailliert | Oversized | Warm / Layering
+- Sektion Farbstimmung (optional):
+  Egal | Weinrot & Gold | Schwarz & Creme | Warmes Camel
+- Progressive-Disclosure-Karte:
+  - Titel: Online-Suche & Ergänzung
+  - Untertitel / Switch: Fehlende Teile online suchen
+  - (Erst nach Aktivierung sichtbar):
+    - Label: Wunsch-Shops (Chips aus Profil, z. B. Zara, Mango, Zalando, Massimo Dutti)
+    - Label: Maximales Budget (optional)
+    - Input-Placeholder: z. B. 120 €
+- Fixierter Gold-Button: Outfit zusammenstellen ✨
+
+--- Modus B: Freier Chat (Text & Sprache) ---
+- Header-Badge: Profil aktiv
+- Popover „Aktive Styling-Regeln“:
+  - • {Größe} m · {Kleidergröße} · {Figurtyp}
+  - • Schuhe: {Schuhgröße} ({Schuh-Passform-Regel})
+  - • Wetter: {Temperatur} °C · {Wetterzustand} ({Ort})
+- Sprachnachricht-Label: Sprachnachricht · 0:{Sekunden}
+- Lade-Indikator: Prüfe Schrank, Passform-Regeln & Wetter…
+- Mini-Outfit-Karte im Chat:
+  - Schrank-Badge: Im Schrank ✓
+  - Online-Tipp-Badge: {Shop} · {Preis}
+  - CTA-Button: Vollständigen Look & Anprobe öffnen
+- Toggle-Chip über Eingabeleiste: ✓ Online-Suche: {Shop 1}, {Shop 2}
+- Foto-Anhang-Hinweis: Foto angehängt
+- Live-Wellenform-Hinweis: Hört zu…
+- Chat-Input-Placeholder: Nachricht oder Sprache…
+- Lokale Stylist-Antworten (Fallback):
+  - Mit Foto: Das Foto passt hervorragend zu deiner Farbpalette! Kombiniert mit deinem Schrank entsteht ein stimmiger {Anlass}-Look ({Score} % Match).
+  - Mit Online-Suche: Perfekt für deine {Figurtyp}-Silhouette und {Temp} °C! Ich habe deinen Schrank mit {Anzahl} passenden Online-Tipps (inkl. Schuh-Passform-Hinweis) ergänzt:
+  - Nur Schrank: Hier ist ein stimmiger {Anlass}-Look komplett aus deinem eigenen Schrank, abgestimmt auf deine Maße und {Temp} °C:
+  - Sprach-Demo-Fallback: Heute Abend Geburtstag einer Freundin — gerne körperbetont & rückenbetont, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango.
+
+--- Einheitlicher Ergebnis-Screen „Dein Outfit“ ---
+- Header: Dein Outfit / {Untertitel}
+- Match-Zeile: Empfohlener Look · {Score}% Match
+- Schrank-Teile-Badge: Im Schrank
+- Sektion Online-Tipps: Passende Online-Ergänzungen
+  - Badge: ONLINE-TIPP
+  - Schuh-Passform-Badges (zwingend bei Schuhen):
+    - Wide Fit · Gr. 40
+    - Schmaler Schnitt · Gr. 41 empfohlen
+  - Shop-Button: Zum Shop
+- Typ-Notiz: Typ-Notiz: {Styling-Notiz}
+- Look-Vollenden-Leiste: Anprobieren | Frisuren | Make-up | Parfum
+- Fixierte Footer-Buttons:
+  - Speichern
+  - Dieses Outfit tragen ✓
+
+
+--------------------------------------------------------------------------------
+5. TAB 4: OUTFITS (LOOKBOOK, TRAGEKALENDER & BUILDER)
+--------------------------------------------------------------------------------
+Überschrift: Outfits
+Toolbar-Button: + Selbst bauen (plus Kalender-Icon)
+Suchleiste (Placeholder): Gespeicherte Looks durchsuchen…
+Filter-Pills:
+- Alle | Favoriten | Date Night | Arbeit | Freizeit | Wochenende / Packliste
+
+Leerzustand:
+- Überschrift: Keine Outfits in dieser Ansicht
+- Text: Erstelle deinen nächsten Look über „+ Selbst bauen“ oder den KI-Stylist.
+
+--- Tragekalender-Sheet ---
+- Titel: Tragekalender
+- Untertitel: Historie & 7-Tage-Cooldown für Oberteile und Kleider
+- Leerzustand: Noch keine getragenen Outfits geloggt. Tippe auf „Dieses Outfit tragen ✓“ im Tab Heute.
+- Eintrag-Zeile: Anlass: {Anlass} | Cooldown ({Tage}T)
+
+--- Full-Screen Modal „Outfit-Builder“ ---
+- Titel: Outfit-Builder
+- Untertitel: Kombinieren, fixieren & ergänzen
+- Modus-Switch: Slot-Modus | Freier Canvas
+- Standard-Outfit-Name: Mein Leora-Look (Placeholder: Name des Outfits)
+- Slot-Modus:
+  - Überschrift: Styling-Slots
+  - KI-Button: Rest ergänzen
+  - Slots: Mantel / Layer | Oberteil / Kleid | Unterteil | Schuhe | Schmuck | Tasche
+  - Leerer Slot: Leer / Kein Teil gewählt
+- Freier Canvas:
+  - Hinweis: Ziehe die Teile frei über das Lookbook-Canvas und passe ihre Größe an.
+- KI-Styling-Harmonie-Leiste (echte Farbfelder ohne Hex-Codes):
+  - Label: KI-Styling-Harmonie | {Score}% Match
+  - Mögliche Harmonie-Begründungen:
+    - Tiefes Weinrot verleiht warmem Creme und Camel elegante Tiefe — Gold-Akzente verbinden den Look nahtlos.
+    - Starker Abend-Kontrast aus Tiefschwarz und Weinrot; warmes Gold bricht die Strenge perfekt auf.
+    - Zeitloser Hell-Dunkel-Kontrast mit klarer Linienführung — ideal für Büro und City-Termine.
+    - Monochrome Eleganz streckt deine 1,70 m Silhouette optisch und wirkt besonders hochwertig.
+    - Ruhige, ausbalancierte Farbpalette, die deinen warmen Unterton und deine braunen Augen unterstreicht.
+- Footer-Buttons:
+  - Als Outfit speichern
+  - Heute tragen
+
+
+--------------------------------------------------------------------------------
+6. TAB 5: PROFIL & EINSTELLUNGEN
+--------------------------------------------------------------------------------
+Header:
+- Titel: Emily, 21 (dynamisch: {Name}, {Alter})
+- Untertitel: Dein Leora-Profil · Maße, Farbtyp & Twin
+
+Die 6 editierbaren Profil-Karten:
+1. Digitaler Twin
+   - Titel: Anprobe-Referenz aktiv
+   - Status: Front + Rückansicht hinterlegt
+   - Datenschutz-Hinweis: Datenschutz: Deine Twin-Fotos werden niemals an offene Mood-Endpoints gesendet und nur lokal / privat für On-Demand-Anproben genutzt.
+2. Körperanalyse & Maße
+   - Anzeige: 1,70 m · Größe S / 36 · Sanduhr
+   - Zusatz: Exakte Maße optional · Richtwert aus Größe S aktiv
+3. Gesicht, Haare, Augen & Farbtyp
+   - Anzeige: Oval · Haare: Mittelbraun · Augen: Braun · Teint: Hell
+   - Empfehlungs-Farbpalette: Weinrot | Warmes Creme | Camel | Tiefschwarz | Champagner-Gold | Oliv
+4. Schuhgröße & Passform
+   - Anzeige: 40–41 · Breite Füße · Wide Fit bevorzugt
+   - Regel: Wide Fit → Gr. 40 | Schmal geschnitten → Gr. 41
+   - Linien: Linien: ASOS Wide Fit · Zara Wide Fit · Mango
+5. Bevorzugte Schnitte & Wunsch-Shops
+   - Schnitte: Tailliert · Körperbetont · Rückenbetont
+   - Shops: Zara | Mango | Zalando | Massimo Dutti
+6. Beauty- & Duft-Profil
+   - Duft-Richtung: Warm-floral, intensiv
+   - Make-up-Komfortlevel: Soft Glam
+
+Bearbeitungs-Sheets (Titel & Felder):
+- Digitaler Twin: Front-Foto ändern | Rücken-Foto | Datenschutz-Box („Deine Twin-Fotos bleiben lokal in IndexedDB bzw. privat in deinem eigenen R2-Bucket. Niemals geteilt, niemals für offene Mood-Visuals verwendet.“)
+- Körperanalyse & Maße: Name | Alter | Körpergröße (cm) | Kleidergröße | Figurtyp (Sanduhr, Birne, Rechteck, Apfel, Umgekehrtes Dreieck)
+- Farbtyp & Merkmale: Haarfarbe | Augenfarbe | Hautton | Gesichtsform
+- Schuhgröße & Passform: Schuhgröße | Aktive Größen-Regel
+- Schnitte & Wunsch-Shops: Standard-Schnitte | Wunsch-Shops (+ freie Domain hinzufügen) | Placeholder: z. B. sezane.com oder cos.com | Button: + Website
+- Beauty & Duft: Duft-Richtung | Make-up-Komfortlevel (Natürlich | Soft Glam | Abend-Glam)
+
+Einstellungen-Sheet („Einstellungen & Sync“):
+- Sektion 1: Sync & Single-Token-Pairing
+  Text: Kein E-Mail-/Passwort-Konto nötig. Nutze diesen Token zum Koppeln weiterer Geräte oder für deinen iOS-Kurzbefehl:
+  Button: Kopieren / Kopiert
+- Sektion 2: Demo-Starter-Inventar
+  Untertitel: Beispiel-Teile zum sofortigen Ausprobieren anzeigen
+- Sektion 3: Morgen-Erinnerung (Web Push)
+  Button: Web Push aktivieren / Morgen-Push aktiv ✓
+- Sektion 4: Optionaler lokaler ComfyUI-Endpoint (VTON)
+  Placeholder: https://mein-comfyui.trycloudflare.com
+- Sektion 5: iOS Kurzbefehl & Scriptable-Widget
+  - Teilen-Sheet: Apple-Kurzbefehl sendet URL oder Bild per POST /api/import/shortcut mit Header X-Pairing-Token.
+  - Home-/Lock-Screen-Widget: Scriptable ruft GET /api/widget/today ab (Temperatur, Tages-Look & Deep-Link).
+- Sektion 6: JSON-Export | Daten löschen
+
+
+--------------------------------------------------------------------------------
+7. DIE 4 KONTEXT-MODULE („LOOK VOLLENDEN“)
+--------------------------------------------------------------------------------
+Sheet-Titel: Look vollenden
+Untertitel: {Outfit-Titel} · {Anlass}
+Segmented Control: Anprobe | Frisuren | Make-up | Parfum
+
+--- Modul A: Virtuelle Anprobe (Twin) ---
+- Profil-Badge: {Größe} cm · {Kleidergröße} · {Figurtyp}
+- Ansicht-Switch: Ganzkörper | Rückansicht
+- On-Demand-Button: Anprobe auf Twin starten (On-Demand)
+- Shimmer-Hinweis: Stoffe & Silhouette werden angepasst…
+- Layer-Toggles: Mantel an / Mantel aus | Schmuck an / Schmuck aus
+- Passform-Notiz:
+  - Rückansicht: Rückansicht prüft Ausschnitttiefe und Mantellänge. Ideal für rückenfreie Schnitte mit Hochsteckfrisur.
+  - Front: Abgestimmt auf {Figurtyp}-Proportionen in {Kleidergröße}. Schuh-Regel aktiv: {Schuh-Regel}.
+- Fallback-Hinweis (wenn VTON-Queue offline/überlastet):
+  Die kostenlose VTON-Queue (Hugging Face IDM-VTON / CatVTON) ist im Offline-/Demo-Modus aktuell nicht verbunden. Du siehst stattdessen deine hochauflösende Studio-Collage — sobald der Worker aktiv oder dein eigener ComfyUI-Endpoint hinterlegt ist, wird dein Twin live gerendert.
+  (Worker-Fallback: Die kostenlose Hugging-Face-VTON-Queue (IDM-VTON / CatVTON) ist aktuell überlastet oder im Standby. Du siehst stattdessen deine hochauflösende Studio-Collage.)
+- Primär-Button: Im Lookbook sichern ✓ / Im Lookbook gesichert ✓
+
+--- Modul B: Frisuren & Styling ---
+- Einleitung: Abgestimmt auf Ausschnitt, Anlass ({Anlass}) und dein {Haarfarbe}es Haar.
+- Sektionen: Kurzer Styling-Tipp | Was du dafür brauchst | Shop-Button: Shop
+
+Empfehlungen (bei rückenfreien Outfits):
+1. Sleek Low Chignon (Rückenausschnitt im Fokus)
+   - Grund: Hält den Rücken komplett frei und bringt dein mittelbraunes Haar zum Glänzen.
+   - Tipp: Mittelscheitel ziehen, Längen mit wenig Glanzserum glätten und tief im Nacken zu einem festen Knoten drehen.
+   - Tools: Wildschweinborsten-Glättbürste (ca. 16 €), Anti-Frizz Styling-Stick (ca. 12 €), Goldene Haarnadeln (Set) (ca. 9 €)
+2. Hollywood Side-Sweep Waves (Weich über eine Schulter)
+   - Grund: Lässt eine Rückenseite frei und umrahmt deine ovale Gesichtsform weich.
+   - Tipp: Große 32-mm-Wellen auskämmen, tiefen Seitenscheitel setzen und hinter einem Ohr mit einer Goldklammer fixieren.
+   - Tools: Lockenstab 32 mm Keramik (ca. 39 €), Hitzeschutz-Glanzspray (ca. 18 €)
+3. Modern French Twist (Mühelos & Elegant)
+   - Grund: Streckt den Hals optisch und lässt 18k-Gold-Creolen optimal wirken.
+   - Tipp: Haare locker nach oben eindrehen, zwei feine Strähnen vorne lösen und mit einer minimalistischen Klammer sichern.
+   - Tools: Tortoiseshell / Gold Haarklammer (ca. 14 €), Textur-Volumenspray (ca. 15 €)
+
+Empfehlungen (bei anderen Ausschnitten):
+1. Soft Atelier Blowout (Voluminös & Seidig)
+   - Grund: Lässt mittelbraunes Haar lebendig fallen und harmoniert mit taillierten Silhouetten.
+   - Tipp: Über eine große Rundbürste föhnen und die Spitzen leicht nach innen drehen; mit leichtem Öl versiegeln.
+   - Tools: Thermorundbürste 45 mm (ca. 22 €), Leichtes Argan-Haaröl (ca. 24 €)
+2. Half-Up mit Satin-Schleife (Feminin & Aufgeräumt)
+   - Grund: Öffnet dein Gesicht und bringt Ohrringe sowie Ausschnitt schön zur Geltung.
+   - Tipp: Obere Partie am Hinterkopf locker zusammennehmen und mit einer feinen Klammer oder Satin-Schleife fixieren.
+   - Tools: Satin-Haarspange Weinrot (ca. 11 €)
+3. Sleek Low Ponytail (Klar & Modern)
+   - Grund: Wirkt zum Blazer oder Wollmantel besonders strukturiert und gepflegt.
+   - Tipp: Zopf tief binden und eine schmale Haarsträhne um das Haargummi wickeln.
+   - Tools: Anti-Frizz Glanzserum (ca. 15 €)
+
+--- Modul C: Make-up & Beauty ---
+- Einleitung: Für {Augenfarbe}e Augen, {Hautton}en Teint & dein Komfortlevel ({Komfortlevel}).
+- Überschrift: Was du dafür brauchst | Hinweis: Tippen für 1-Satz-Anwendung
+- Produktzeile: Ton: {Farbton} · {Preis} | Button: Shop
+
+Look 1: Soft Berry Glam (Passend zu Weinrot & braunen Augen)
+- Grund: Heller Teint und braune Augen leuchten mit weichem Beeren-Akzent und warmem Schimmer.
+- Produkte & 1-Satz-Anwendungshilfen:
+  1. Lip Oil / Satin Lipstick (Sheer Berry Wine · ca. 26 €): In der Lippenmitte auftupfen und mit dem Finger sanft nach außen verblenden — kein präziser Konturenstift nötig.
+  2. Creme-Lidschatten (Champagner-Bronze · ca. 22 €): Einfach mit dem Ringfinger auf das bewegliche Lid tupfen und den Rand weich ausstreichen.
+  3. Creme-Blush (Warmes Rosenholz · ca. 24 €): Zwei kleine Punkte hoch auf den Wangenknochen setzen und leicht Richtung Schläfe einklopfen.
+  4. Tubing Mascara (Espresso-Braun · ca. 19 €): Am Wimpernansatz ansetzen und in kleinen Zickzack-Bewegungen nach oben ziehen für offenen Blick ohne Klümpchen.
+
+Look 2: Warm Bronze & Nude (Weicher Soft-Glam Klassiker)
+- Grund: Harmoniert mit Goldschmuck, Camel und Schwarz — wirkt mühelos edel.
+- Produkte & 1-Satz-Anwendungshilfen:
+  1. Lippenstift Satin (Warmes Karamell-Nude · ca. 28 €): Direkt auftragen und einmal leicht auf ein Kosmetiktuch drücken, damit die Farbe samtig und lange hält.
+  2. Kajal weich (Dunkelbraun · ca. 14 €): Nur am äußeren Drittel des oberen Wimpernkranzes ziehen und mit einem Wattestäbchen sanft verwischen.
+  3. Liquid Bronzer (Soft Sunlit Honey · ca. 29 €): Einen Hauch auf Wangenknochen und Stirnansatz verblenden — bringt sofort gesunde Wärme.
+  4. Brow Gel (Mittelbraun · ca. 16 €): Brauen locker nach oben und außen bürsten, um das Gesicht sauber einzurahmen.
+
+Look 3: Clean Dewy Glow (Natürlich & Frisch in 5 Minuten)
+- Grund: Ideal für {Anlass} — lässt deine Haut atmen und setzt nur frische Lichtpunkte.
+- Produkte & 1-Satz-Anwendungshilfen:
+  1. Getönte Tagespflege (Light Neutral · ca. 32 €): Wie eine normale Gesichtscreme mit den Händen von der Gesichtsmitte nach außen verteilen.
+  2. Highlighter-Balm (Champagner-Perle · ca. 21 €): Minimal auf den höchsten Punkt der Wangenknochen und den inneren Augenwinkel tupfen.
+  3. Peptide Lip Gloss (Soft Rose · ca. 18 €): Großzügig auftragen — pflegt wie ein Balsam und schenkt sofort gepflegten Glanz.
+  4. Creme-Blush (Pfirsich-Nude · ca. 22 €): Mit den Fingerspitzen sanft auf die Wangenmitte klopfen für einen wachen Spaziergangs-Teint.
+
+--- Modul D: Parfum-Match ---
+- Sektion 1: Aus deinen Parfums ({Temp} °C · {Anlass})
+  - Badge: Im Schrank
+  - Match-Grund (Platz 1): Top-Match bei {Temp} °C für {Anlass}: {Basisnoten} tragen den Look perfekt.
+  - Match-Grund (weitere): Elegante Alternative aus deinem Schrank mit {Herznote/Familie}.
+- Sektion 2: Passende Neuentdeckungen (gleiche Duftfamilie)
+  - Badge: ONLINE-TIPP
+
+
+--------------------------------------------------------------------------------
+8. GLOBALE TOASTS & FLOATING-STATUS-PILL-MELDUNGEN
+--------------------------------------------------------------------------------
+Toasts:
+- Wetter aktualisiert: {Temp} °C · {Wetterzustand}
+- {Teil-Name} eingewechselt ✓
+- Heute getragen ✓ · 7-Tage-Cooldown aktiv
+- {Teil-Name} als heute getragen markiert ✓
+- Outfit im Lookbook gespeichert ✓
+- Anprobe im Lookbook gesichert ✓
+- Ungesperrte Slots harmonisch ergänzt ✨
+- Als verfügbar markiert / In die Wäsche gelegt / Ins Saison-Archiv verschoben / Wieder verfügbar
+- Teil aus dem Schrank entfernt
+- Teil per Shop-Link importiert ✓
+- {Marke} {Name} hinzugefügt ✓
+- {Name} zu deinen Parfums hinzugefügt ✓
+- Front-Foto aktualisiert ✓ / Rücken-Foto aktualisiert ✓
+- {Domain} zu Wunsch-Shops hinzugefügt ✓
+- Demo-Starter-Inventar aktiviert
+- Demo-Teile ausgeblendet — bereit für deinen eigenen Schrank
+- Morgen-Erinnerung um {Uhrzeit} Uhr aktiv ✓
+- Web Push funktioniert nach „Zum Home-Bildschirm“ auf iOS 16.4+
+- JSON-Export heruntergeladen ✓
+- Lokale Daten gelöscht
+- Mikrofon nicht verfügbar — Sprach-Demo wird eingefügt
+
+Floating Status Pill (Dynamic-Island-Ersatz):
+- Foto wird analysiert…
+- Stelle Teil {i}/{n} lokal frei…
+- Freistellung Teil {i}/{n}…
+- {n} Teile in deinen Schrank importiert ✓
+- Serien-Import {i}/{n}…
+- {n} Foto(s) ohne Unterbrechung gespeichert ✓
+- Virtuelle Anprobe wird gerendert…
+- Anprobe fertig ✓
+
+
+--------------------------------------------------------------------------------
+9. VORBEFÜLLTE SEED-DATEN (EMILY, 21)
+--------------------------------------------------------------------------------
+Chat-Begrüßung:
+Willkommen zurück, Emily! Dein Profil (21, 1,70 m, S, Sanduhr, Wide Fit 40–41) und das aktuelle Wetter sind aktiv. Wofür darf Leora dich heute stylen?
+
+Demo-Kleiderschrank (Kleidung):
+- Wollmantel Doppelreiher (Zara · S · Weinrot · Wollmischung)
+- Taillierter Woll-Blazer (Massimo Dutti · S · Schwarz · Schurwolle)
+- Trenchcoat mit Gürtel (Mango · S · Camel · Baumwoll-Gabardine)
+- Rippstrick-Pullover Kaschmir (Massimo Dutti · S · Creme · Kaschmir-Mix)
+- Seidenbluse fließend (Zara · S · Creme · Satin-Seide)
+- Off-Shoulder Feinstrick-Top (Mango · S · Schwarz · Viskose-Feinstrick)
+- Rückenfreies Midi-Kleid (Mango · S · Schwarz · Krepp-Satin)
+- Satin-Slipdress Weinrot (Zara · S · Weinrot · Satin)
+- Bundfaltenhose High-Waist (Zara · S · Camel · Fließender Twill)
+- Tailored Hose Weites Bein (Massimo Dutti · S · Schwarz · Woll-Twill)
+- Satin-Midirock Champagner (Mango · S · Creme · Satin)
+- Leder-Stiefeletten Wide Fit (ASOS Wide Fit · 40 Wide Fit · Weinrot · Glattleder)
+- Leder-Loafer mit Goldspange (Zara Wide Fit · 40 Wide Fit · Schwarz · Kalbsleder)
+
+Demo-Schmuck & Accessoires:
+- Creolen 18k Vergoldet (Gelbgold · 18k Vergoldetes Silber)
+- Layered Gliederkette (Gelbgold · 18k Vergoldet)
+- Tank-Armbanduhr Champagner (Gelbgold · Edelstahl vergoldet)
+- Struktur-Ledertasche Weinrot (Massimo Dutti · Glattleder & Gold-Hardware)
+- Taillengürtel Goldschnalle (Mango · S · Schwarz · Leder)
+
+Vorbefüllte Parfums (Im Besitz):
+1. Yves Saint Laurent · Libre Eau de Parfum Intense (Warm-Floral · Orientalisch · Intensiv)
+   Noten: Mandarine, Lavendel, Bergamotte / Orangenblüte, Jasmin-Sambac, Orchidee / Madagaskar-Vanille, Tonkabohne, Ambergris
+   Text: Sinnliche, warme Vanille-Orangenblüte — ideal für kühle Abende und selbstbewusste Auftritte.
+2. Chloé · L'Eau de Parfum Intense (Floral · Holzig-Warm · Mittel)
+   Noten: Himbeere, Rosa Pfeffer / Damaszener Rose / Ambrox, Kaschmirholz, Zeder
+   Text: Moderne, samtige Rose auf warmem Holz — edel im Büro und charmant am Nachmittag.
+
+Vorbefüllte Parfums (ONLINE-TIPP):
+1. Prada · Paradoxe Intense (ca. 98 € · 50 ml)
+   Text: Passt perfekt zu deiner Liebe für warme, intensive Blüten mit moderner Amber-Tiefe.
+2. Dior · Hypnotic Poison Eau de Parfum (ca. 112 € · 50 ml)
+   Text: Tiefe Mandel-Vanille-Wärme als luxuriöse Ergänzung zu YSL Libre Intense.
+
+Parfum-Katalog für Schnell-Import:
+- Yves Saint Laurent · Black Opium Le Parfum: Cremige Vanille trifft auf warmen Espresso für lange Abende.
+- Carolina Herrera · Good Girl Blush Elixir: Verführerisch-warme Rose mit goldener Vanille-Basis.
+- Giorgio Armani · My Way Intense: Strahlende weiße Blüten auf cremigem Sandelholz.
+- Burberry · Burberry Goddess: Dreifache Vanille mit eleganter Lavendel-Frische.
+- Lancôme · La Vie Est Belle L’Elixir: Samtige Himbeere und warme Kakaobutter — tief und elegant.
+
+Gespeicherte Demo-Outfits:
+1. Samt & Silhouette (Geburtstag · Körperbetont & Rückenbetont · 98 % Match)
+   Notiz: Der weinrote Wollmantel hält draußen warm, drinnen setzt der Rückenausschnitt deine Sanduhr-Silhouette perfekt in Szene.
+   Online-Tipps:
+   - Slingback-Pumps Lack Weinrot (Zara · 49,95 € · Schmaler Schnitt · Gr. 41 empfohlen)
+   - Satin-Clutch Champagner-Gold (Mango · 35,99 €)
+2. Burgund & Camel Leora (Alltag · Tailliert & Warm · 96 % Match)
+   Notiz: Warmes Creme am Gesicht bringt deine braunen Augen zum Strahlen; der taillierte Mantel rahmt die High-Waist-Hose.
+3. Souveräne Linie (Arbeit · Tailliert & Klar · 95 % Match)
+   Notiz: Fließende Seide unter dem taillierten Blazer schafft Balance zwischen Komfort und Präsenz.
+================================================================================

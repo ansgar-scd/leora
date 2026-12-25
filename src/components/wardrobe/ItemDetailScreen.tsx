@@ -8,8 +8,8 @@ const ALL_OCCASIONS: Occasion[] = ['Alltag', 'Arbeit', 'Date Night', 'Geburtstag
 const ALL_CUTS: CutTag[] = [
   'Körperbetont',
   'Lässig',
-  'Rückenbetont',
-  'Dekolleté-betont',
+  'Rückenfrei',
+  'Dekolleté-Fokus',
   'Tailliert',
   'Oversized',
   'Warm / Layering',
@@ -67,10 +67,10 @@ export const ItemDetailScreen: React.FC = () => {
     updateWardrobeItem(selectedItem.id, { status });
     const label =
       status === 'available'
-        ? 'Als verfügbar markiert'
+        ? 'Wieder verfügbar'
         : status === 'laundry'
-          ? 'In die Wäsche gelegt'
-          : 'Ins Saison-Archiv verschoben';
+          ? 'In der Wäsche'
+          : 'Archiviert';
     showToast(label);
   };
 
@@ -104,7 +104,7 @@ export const ItemDetailScreen: React.FC = () => {
           type="button"
           onClick={() => deleteWardrobeItem(selectedItem.id)}
           className="tap-scale w-9 h-9 rounded-full surface-satin flex items-center justify-center"
-          aria-label="Teil löschen"
+          aria-label="Teil entfernen"
         >
           <Trash2 className="w-4 h-4" style={{ color: 'var(--state-danger)' }} />
         </button>
@@ -155,12 +155,12 @@ export const ItemDetailScreen: React.FC = () => {
                     : 'var(--text-on-cream-secondary)',
               }}
             >
-              Originalfoto
+              Original
             </button>
           </div>
         </div>
 
-        {/* Status-Toggle: Verfügbar / In der Wäsche / Saison-Archiv */}
+        {/* Status-Toggle: Verfügbar / In der Wäsche / Archiviert */}
         <div className="space-y-2">
           <p className="text-[12px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-on-dark-secondary)' }}>
             Status
@@ -170,7 +170,7 @@ export const ItemDetailScreen: React.FC = () => {
               [
                 { value: 'available', label: 'Verfügbar' },
                 { value: 'laundry', label: 'In der Wäsche' },
-                { value: 'archived', label: 'Saison-Archiv' },
+                { value: 'archived', label: 'Archiviert' },
               ] as const
             ).map((opt) => {
               const active = selectedItem.status === opt.value;
@@ -205,7 +205,7 @@ export const ItemDetailScreen: React.FC = () => {
               className="text-[12px] font-semibold"
               style={{ color: 'var(--accent-gold)' }}
             >
-              {editingColor ? 'Fertig' : 'Farbe anpassen'}
+              {editingColor ? 'Fertig' : 'Farbe ändern'}
             </button>
           </div>
 
@@ -343,7 +343,7 @@ export const ItemDetailScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Fixierter Footer: Mit diesem Teil stylen */}
+      {/* Fixierter Footer: Damit stylen / In den Builder */}
       <footer
         className="shrink-0 px-4 pt-3 border-t flex gap-2"
         style={{
@@ -358,7 +358,7 @@ export const ItemDetailScreen: React.FC = () => {
           className="btn-gold flex-1 py-3.5 rounded-full text-[14px] inline-flex items-center justify-center gap-2"
         >
           <Sparkles className="w-4 h-4" />
-          Mit diesem Teil stylen
+          Damit stylen
         </button>
         <button
           type="button"
@@ -366,7 +366,7 @@ export const ItemDetailScreen: React.FC = () => {
           className="tap-scale px-4 py-3.5 rounded-full surface-satin text-[13px] font-semibold inline-flex items-center gap-1.5"
         >
           <Layers className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
-          Builder
+          In den Builder
         </button>
       </footer>
     </div>

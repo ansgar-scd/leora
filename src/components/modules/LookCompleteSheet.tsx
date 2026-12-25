@@ -64,7 +64,7 @@ export const LookCompleteSheet: React.FC = () => {
               onChange={setActiveTab}
               options={[
                 { value: 'vton', label: 'Anprobe' },
-                { value: 'hair', label: 'Frisuren' },
+                { value: 'hair', label: 'Haare' },
                 { value: 'makeup', label: 'Make-up' },
                 { value: 'perfume', label: 'Parfum' },
               ]}

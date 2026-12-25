@@ -41,7 +41,7 @@ export const OutfitDetailScreen: React.FC = () => {
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="text-center flex-1 min-w-0">
-          <h2 className="font-display text-[22px] leading-tight truncate">Dein Outfit</h2>
+          <h2 className="font-display text-[22px] leading-tight truncate">Dein Look</h2>
           <p className="text-[12px] truncate" style={{ color: 'var(--text-on-dark-secondary)' }}>
             {selectedOutfit.subtitle}
           </p>
@@ -75,7 +75,7 @@ export const OutfitDetailScreen: React.FC = () => {
               style={{ color: 'var(--text-on-cream-bronze)' }}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Empfohlener Look · {selectedOutfit.matchScore}% Match
+              Empfehlung · {selectedOutfit.matchScore}% Match
             </span>
             <span className="text-[12px] font-semibold" style={{ color: 'var(--text-on-cream-primary)' }}>
               {selectedOutfit.title}
@@ -117,14 +117,14 @@ export const OutfitDetailScreen: React.FC = () => {
             ))}
           </div>
 
-          {/* Gold-gerahmte ONLINE-TIPP-Karten */}
+          {/* Gold-gerahmte Shop-Tipp-Karten */}
           {selectedOutfit.onlineTips.length > 0 && (
             <div className="space-y-2.5 pt-1">
               <p
                 className="text-[11px] font-bold uppercase tracking-wider"
                 style={{ color: 'var(--text-on-cream-bronze)' }}
               >
-                Passende Online-Ergänzungen
+                Passende Shop-Tipps
               </p>
               <div className="grid grid-cols-2 gap-2.5">
                 {selectedOutfit.onlineTips.map((tip) => (
@@ -141,7 +141,7 @@ export const OutfitDetailScreen: React.FC = () => {
                           color: 'var(--text-on-gold)',
                         }}
                       >
-                        ONLINE-TIPP
+                        Shop-Tipp
                       </span>
                       <img
                         src={tip.image}
@@ -187,7 +187,7 @@ export const OutfitDetailScreen: React.FC = () => {
             </div>
           )}
 
-          {/* Typ-Notiz */}
+          {/* Styling-Notiz */}
           <div
             className="rounded-2xl p-3 text-[12px] leading-relaxed"
             style={{
@@ -196,7 +196,7 @@ export const OutfitDetailScreen: React.FC = () => {
             }}
           >
             <span className="font-semibold" style={{ color: 'var(--text-on-cream-bronze)' }}>
-              Typ-Notiz:{' '}
+              Styling-Notiz:{' '}
             </span>
             {selectedOutfit.stylingNote}
           </div>
@@ -228,7 +228,7 @@ export const OutfitDetailScreen: React.FC = () => {
           onClick={() => wearOutfitToday(selectedOutfit)}
           className="btn-gold flex-1 py-3.5 rounded-full text-[14px] inline-flex items-center justify-center gap-2"
         >
-          Dieses Outfit tragen ✓
+          Heute tragen ✓
         </button>
       </footer>
     </div>

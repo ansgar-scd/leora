@@ -36,7 +36,7 @@ export const ItemSwapSheet: React.FC<ItemSwapSheetProps> = ({
                 {targetItem?.category} tauschen
               </Drawer.Title>
               <Drawer.Description className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                1 Tap tauscht „{targetItem?.name}“ live aus
+                Tippe auf eine Alternative für „{targetItem?.name}“
               </Drawer.Description>
             </div>
             <button
@@ -52,7 +52,7 @@ export const ItemSwapSheet: React.FC<ItemSwapSheetProps> = ({
           <div className="px-4 overflow-y-auto flex-1 pb-2">
             {alternatives.length === 0 ? (
               <div className="surface-satin rounded-2xl p-5 text-center text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                Keine weiteren verfügbaren Teile in der Kategorie „{targetItem?.category}“ im Schrank.
+                Du hast gerade keine weiteren Teile unter „{targetItem?.category}“ im Schrank.
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
@@ -86,7 +86,7 @@ export const ItemSwapSheet: React.FC<ItemSwapSheetProps> = ({
                       style={{ backgroundColor: 'var(--bg-burgundy)', color: 'var(--text-on-dark-primary)' }}
                     >
                       <Check className="w-3 h-3" />
-                      Übernehmen
+                      Wählen
                     </span>
                   </button>
                 ))}

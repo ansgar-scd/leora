@@ -75,21 +75,21 @@ export function buildDailyLooks(
 
   const variants = [
     {
-      title: isEvening ? 'Abend-Silhouette' : 'Leora Signature',
+      title: isEvening ? 'After-Dark Silhouette' : 'Leora Signature',
       preferDress: isEvening,
       note: weather.isCold
-        ? `Taillierter Layer-Look für ${weather.temperatureC} °C in ${weather.city} — perfekt für deine ${profile.bodyType}-Silhouette.`
-        : `Leicht und klar für ${weather.temperatureC} °C — hebt deine braunen Augen mit warmen Tönen hervor.`,
+        ? `Tailliertes Layering für ${weather.temperatureC} °C in ${weather.city} — setzt deine ${profile.bodyType}-Silhouette mühelos in Szene.`
+        : `Klar, leicht und warm getönt für ${weather.temperatureC} °C — bringt deine braunen Augen sofort zum Leuchten.`,
     },
     {
-      title: isEvening ? 'Soft Satin & Gold' : 'Moderner Chic',
+      title: isEvening ? 'Soft Satin & Gold' : 'Effortless Chic',
       preferDress: false,
-      note: `Harmonische Proportionen für ${profile.heightCm} cm mit bequemem Wide-Fit-Schuhkomfort.`,
+      note: `Ausbalancierte Proportionen für ${profile.heightCm} cm, geerdet mit entspanntem Wide-Fit-Komfort.`,
     },
     {
-      title: isEvening ? 'Midnight Velvet Mood' : 'Mühelos Tailliert',
+      title: isEvening ? 'Midnight Velvet' : 'Clean & Tailliert',
       preferDress: isEvening,
-      note: `Bewusster Kontrast aus Creme und tiefen Tönen — sofort ausgehfertig ohne Nachdenken.`,
+      note: `Kontrast aus weichem Creme und tiefen Nuancen — angezogen in zwei Minuten, ohne nachzudenken.`,
     },
   ];
 
@@ -128,7 +128,7 @@ export function buildDailyLooks(
 
     const jewelry =
       pickBestItem(available, 'Ohrringe', occasion, wearLogs, new Set()) ||
-      pickBestItem(available, 'Halsketten', occasion, wearLogs, new Set());
+      pickBestItem(available, 'Ketten', occasion, wearLogs, new Set());
     if (jewelry) selected.push(jewelry);
 
     looks.push({
@@ -189,7 +189,7 @@ export function composeStyledOutfitLocally(params: {
   const hasCat = (cat: WardrobeItem['category']) =>
     selectedIds.some((id) => available.find((i) => i.id === id)?.category === cat);
 
-  const wantsBackless = params.cuts.includes('Rückenbetont');
+  const wantsBackless = params.cuts.includes('Rückenfrei');
   const isEvening = ['Geburtstag', 'Date Night', 'Event'].some((o) =>
     params.occasion.toLowerCase().includes(o.toLowerCase())
   );
@@ -202,7 +202,7 @@ export function composeStyledOutfitLocally(params: {
   if (wantsBackless || isEvening) {
     if (!hasCat('Kleider') && !hasCat('Oberteile')) {
       const dress =
-        available.find((i) => i.category === 'Kleider' && i.cutTags.includes('Rückenbetont')) ||
+        available.find((i) => i.category === 'Kleider' && i.cutTags.includes('Rückenfrei')) ||
         available.find((i) => i.category === 'Kleider');
       if (dress) selectedIds.push(dress.id);
     }
@@ -217,8 +217,8 @@ export function composeStyledOutfitLocally(params: {
     }
   }
 
-  if (!hasCat('Ohrringe') && !hasCat('Halsketten')) {
-    const jewelry = available.find((i) => i.category === 'Ohrringe') || available.find((i) => i.category === 'Halsketten');
+  if (!hasCat('Ohrringe') && !hasCat('Ketten')) {
+    const jewelry = available.find((i) => i.category === 'Ohrringe') || available.find((i) => i.category === 'Ketten');
     if (jewelry) selectedIds.push(jewelry.id);
   }
 
@@ -236,9 +236,7 @@ export function composeStyledOutfitLocally(params: {
         category: 'Schuhe',
         shop: shopA,
         price: priceShoe,
-        fitBadge: isEvening
-          ? 'Schmaler Schnitt · Gr. 41 empfohlen'
-          : 'Wide Fit · Gr. 40',
+        fitBadge: isEvening ? 'Schmaler Schnitt · Gr. 41' : 'Wide Fit · Gr. 40',
         image: isEvening ? STUDIO_ART.slingbacksBurgundy : STUDIO_ART.loafersBlack,
         shopUrl: `https://www.zara.com/de/de/search?searchTerm=${encodeURIComponent(
           isEvening ? 'slingback weinrot' : 'loafer wide fit'
@@ -265,13 +263,13 @@ export function composeStyledOutfitLocally(params: {
 
   return {
     id: `outfit-ai-${Date.now()}`,
-    title: wantsBackless ? 'Rückenfrei & Warm Gelayert' : `${params.occasion} Atelier Look`,
+    title: wantsBackless ? 'Rückenfrei & Warm Gelayert' : `${params.occasion} Leora Look`,
     subtitle: `${params.occasion} · ${cutSummary}`,
     occasion: params.occasion,
     matchScore: 98,
     stylingNote: wantsBackless
-      ? 'Der Mantel schützt draußen bei kühlem Wetter, drinnen betont der Rückenausschnitt deine Sanduhr-Silhouette ideal.'
-      : `Perfekt abgestimmt auf ${params.profile.heightCm} cm, Größe ${params.profile.clothingSize} und ${params.weather.temperatureC} °C.`,
+      ? 'Draußen wärmt der weinrote Wollmantel, drinnen übernimmt der Rückenausschnitt und setzt deine Sanduhr-Silhouette in Szene.'
+      : `Abgestimmt auf ${params.profile.heightCm} cm, Größe ${params.profile.clothingSize} und ${params.weather.temperatureC} °C.`,
     itemIds: selectedIds,
     onlineTips,
     isFavorite: false,
@@ -297,17 +295,17 @@ export function getHairRecommendations(
   profile: UserProfile
 ): HairLookRecommendation[] {
   const outfitItems = items.filter((i) => outfit.itemIds.includes(i.id));
-  const isBackless = outfitItems.some((i) => i.cutTags.includes('Rückenbetont'));
+  const isBackless = outfitItems.some((i) => i.cutTags.includes('Rückenfrei'));
 
   if (isBackless) {
     return [
       {
         id: 'hair-sleek-bun',
         title: 'Sleek Low Chignon',
-        vibe: 'Rückenausschnitt im Fokus',
-        reason: `Hält den Rücken komplett frei und bringt dein ${profile.hairColor.toLowerCase()}es Haar zum Glänzen.`,
+        vibe: 'Fokus auf den Rücken',
+        reason: `Lässt den Rückenausschnitt komplett für sich sprechen und bringt dein ${profile.hairColor.toLowerCase()}es Haar zum Glänzen.`,
         stylingTip:
-          'Mittelscheitel ziehen, Längen mit wenig Glanzserum glätten und tief im Nacken zu einem festen Knoten drehen.',
+          'Sauberen Mittelscheitel ziehen, Längen mit einem Hauch Glanzserum bändigen und tief im Nacken zu einem festen Knoten drehen.',
         tools: [
           {
             name: 'Wildschweinborsten-Glättbürste',
@@ -329,10 +327,10 @@ export function getHairRecommendations(
       {
         id: 'hair-side-waves',
         title: 'Hollywood Side-Sweep Waves',
-        vibe: 'Weich über eine Schulter',
-        reason: 'Lässt eine Rückenseite frei und umrahmt deine ovale Gesichtsform weich.',
+        vibe: 'Über eine Schulter',
+        reason: 'Zeigt eine Schulter- und Rückenpartie und umrahmt deine ovale Gesichtsform weich.',
         stylingTip:
-          'Große 32-mm-Wellen auskämmen, tiefen Seitenscheitel setzen und hinter einem Ohr mit einer Goldklammer fixieren.',
+          'Große 32-mm-Wellen sanft ausbürsten, tiefen Seitenscheitel setzen und hinter einem Ohr mit einer feinen Goldklammer fixieren.',
         tools: [
           {
             name: 'Lockenstab 32 mm Keramik',
@@ -350,9 +348,9 @@ export function getHairRecommendations(
         id: 'hair-french-twist',
         title: 'Modern French Twist',
         vibe: 'Mühelos & Elegant',
-        reason: 'Streckt den Hals optisch und lässt 18k-Gold-Creolen optimal wirken.',
+        reason: 'Streckt den Hals und gibt deinen 18k-Gold-Creolen die perfekte Bühne.',
         stylingTip:
-          'Haare locker nach oben eindrehen, zwei feine Strähnen vorne lösen und mit einer minimalistischen Klammer sichern.',
+          'Haare locker nach oben eindrehen, zwei feine Strähnen ums Gesicht lösen und mit einer minimalistischen Klammer sichern.',
         tools: [
           {
             name: 'Tortoiseshell / Gold Haarklammer',
@@ -373,10 +371,10 @@ export function getHairRecommendations(
     {
       id: 'hair-blowout',
       title: 'Soft Atelier Blowout',
-      vibe: 'Voluminös & Seidig',
-      reason: `Lässt ${profile.hairColor.toLowerCase()}es Haar lebendig fallen und harmoniert mit taillierten Silhouetten.`,
+      vibe: 'Volumen & Glanz',
+      reason: `Gibt ${profile.hairColor.toLowerCase()}em Haar weiche Bewegung und balanciert taillierte Schnitte wunderbar aus.`,
       stylingTip:
-        'Über eine große Rundbürste föhnen und die Spitzen leicht nach innen drehen; mit leichtem Öl versiegeln.',
+        'Über eine große Rundbürste föhnen, Spitzen leicht nach innen drehen und mit einem Tropfen leichtem Öl versiegeln.',
       tools: [
         {
           name: 'Thermorundbürste 45 mm',
@@ -393,10 +391,10 @@ export function getHairRecommendations(
     {
       id: 'hair-half-up',
       title: 'Half-Up mit Satin-Schleife',
-      vibe: 'Feminin & Aufgeräumt',
-      reason: 'Öffnet dein Gesicht und bringt Ohrringe sowie Ausschnitt schön zur Geltung.',
+      vibe: 'Weich & Aufgeräumt',
+      reason: 'Öffnet das Gesicht und lässt Ohrringe und Ausschnitt direkt wirken.',
       stylingTip:
-        'Obere Partie am Hinterkopf locker zusammennehmen und mit einer feinen Klammer oder Satin-Schleife fixieren.',
+        'Obere Partie locker am Hinterkopf zusammennehmen und mit einer feinen Klammer oder Satin-Schleife fixieren.',
       tools: [
         {
           name: 'Satin-Haarspange Weinrot',
@@ -408,10 +406,10 @@ export function getHairRecommendations(
     {
       id: 'hair-low-pony',
       title: 'Sleek Low Ponytail',
-      vibe: 'Klar & Modern',
-      reason: 'Wirkt zum Blazer oder Wollmantel besonders strukturiert und gepflegt.',
+      vibe: 'Clean & Modern',
+      reason: 'Wirkt zu Blazer oder Wollmantel sofort aufgeräumt, modern und editorial.',
       stylingTip:
-        'Zopf tief binden und eine schmale Haarsträhne um das Haargummi wickeln.',
+        'Tief im Nacken binden und eine schmale Strähne ums Haargummi wickeln — fertig.',
       tools: [
         {
           name: 'Anti-Frizz Glanzserum',
@@ -431,7 +429,7 @@ export interface MakeupProductItem {
   shade: string;
   priceHint: string;
   shopUrl: string;
-  howToUse: string; // Knappe 1-Satz-Anwendungshilfe für Make-up-Unsichere
+  howToUse: string;
 }
 
 export interface MakeupLookRecommendation {
@@ -450,8 +448,8 @@ export function getMakeupRecommendations(
     {
       id: 'makeup-soft-berry',
       title: 'Soft Berry Glam',
-      subtitle: 'Passend zu Weinrot & braunen Augen',
-      reason: `Heller Teint und ${profile.eyeColor.toLowerCase()}e Augen leuchten mit weichem Beeren-Akzent und warmem Schimmer.`,
+      subtitle: 'Zu Weinrot & braunen Augen',
+      reason: `Heller Teint und ${profile.eyeColor.toLowerCase()}e Augen strahlen mit einem weichen Beeren-Ton auf den Lippen und warmem Schimmer auf dem Lid.`,
       products: [
         {
           type: 'Lip Oil / Satin Lipstick',
@@ -459,7 +457,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 26 €',
           shopUrl: 'https://www.douglas.de/de/search?q=berry+lip+oil',
           howToUse:
-            'In der Lippenmitte auftupfen und mit dem Finger sanft nach außen verblenden — kein präziser Konturenstift nötig.',
+            'In der Lippenmitte auftupfen und mit dem Finger sanft nach außen verblenden — ganz ohne Lipliner.',
         },
         {
           type: 'Creme-Lidschatten',
@@ -467,7 +465,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 22 €',
           shopUrl: 'https://www.douglas.de/de/search?q=creme+lidschatten+bronze',
           howToUse:
-            'Einfach mit dem Ringfinger auf das bewegliche Lid tupfen und den Rand weich ausstreichen.',
+            'Mit dem Ringfinger aufs bewegliche Lid tupfen und die Kante weich ausstreichen.',
         },
         {
           type: 'Creme-Blush',
@@ -475,7 +473,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 24 €',
           shopUrl: 'https://www.douglas.de/de/search?q=creme+blush+rosenholz',
           howToUse:
-            'Zwei kleine Punkte hoch auf den Wangenknochen setzen und leicht Richtung Schläfe einklopfen.',
+            'Zwei kleine Punkte hoch auf die Wangenknochen setzen und Richtung Schläfe einklopfen.',
         },
         {
           type: 'Tubing Mascara',
@@ -483,15 +481,15 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 19 €',
           shopUrl: 'https://www.douglas.de/de/search?q=mascara+braun',
           howToUse:
-            'Am Wimpernansatz ansetzen und in kleinen Zickzack-Bewegungen nach oben ziehen für offenen Blick ohne Klümpchen.',
+            'Direkt am Ansatz ansetzen und in kleinen Zickzack-Zügen nach oben tuschen — definiert, ohne zu verkleben.',
         },
       ],
     },
     {
       id: 'makeup-warm-bronze',
       title: 'Warm Bronze & Nude',
-      subtitle: 'Weicher Soft-Glam Klassiker',
-      reason: 'Harmoniert mit Goldschmuck, Camel und Schwarz — wirkt mühelos edel.',
+      subtitle: 'Soft-Glam Klassiker',
+      reason: 'Greift Goldschmuck, Camel und Schwarz auf — warm, weich und sofort angezogen.',
       products: [
         {
           type: 'Lippenstift Satin',
@@ -499,7 +497,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 28 €',
           shopUrl: 'https://www.douglas.de/de/search?q=satin+lippenstift+nude',
           howToUse:
-            'Direkt auftragen und einmal leicht auf ein Kosmetiktuch drücken, damit die Farbe samtig und lange hält.',
+            'Direkt auftragen und einmal leicht abtupfen, damit die Farbe samtig sitzt und lange hält.',
         },
         {
           type: 'Kajal weich',
@@ -507,7 +505,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 14 €',
           shopUrl: 'https://www.douglas.de/de/search?q=kajal+braun',
           howToUse:
-            'Nur am äußeren Drittel des oberen Wimpernkranzes ziehen und mit einem Wattestäbchen sanft verwischen.',
+            'Nur im äußeren Drittel am oberen Wimpernkranz ansetzen und mit einem Wattestäbchen rauchig verwischen.',
         },
         {
           type: 'Liquid Bronzer',
@@ -515,7 +513,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 29 €',
           shopUrl: 'https://www.douglas.de/de/search?q=liquid+bronzer+hell',
           howToUse:
-            'Einen Hauch auf Wangenknochen und Stirnansatz verblenden — bringt sofort gesunde Wärme.',
+            'Hauchdünn auf Wangenknochen und Stirnansatz verblenden — gibt sofort eine warme, sonnige Tiefe.',
         },
         {
           type: 'Brow Gel',
@@ -523,15 +521,15 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 16 €',
           shopUrl: 'https://www.douglas.de/de/search?q=augenbrauengel+mittelbraun',
           howToUse:
-            'Brauen locker nach oben und außen bürsten, um das Gesicht sauber einzurahmen.',
+            'Brauen locker nach oben und außen bürsten, um den Blick klar einzurahmen.',
         },
       ],
     },
     {
       id: 'makeup-clean-dewy',
       title: 'Clean Dewy Glow',
-      subtitle: 'Natürlich & Frisch in 5 Minuten',
-      reason: `Ideal für ${outfit.occasion} — lässt deine Haut atmen und setzt nur frische Lichtpunkte.`,
+      subtitle: 'Frisch in 5 Minuten',
+      reason: `Passt mühelos zu ${outfit.occasion} — deine Haut bleibt sichtbar, nur mit frischem Glow an den richtigen Stellen.`,
       products: [
         {
           type: 'Getönte Tagespflege',
@@ -539,7 +537,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 32 €',
           shopUrl: 'https://www.douglas.de/de/search?q=skin+tint+light',
           howToUse:
-            'Wie eine normale Gesichtscreme mit den Händen von der Gesichtsmitte nach außen verteilen.',
+            'Einfach wie deine Tagescreme mit den Fingern von der Gesichtsmitte nach außen verteilen.',
         },
         {
           type: 'Highlighter-Balm',
@@ -547,7 +545,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 21 €',
           shopUrl: 'https://www.douglas.de/de/search?q=highlighter+balm',
           howToUse:
-            'Minimal auf den höchsten Punkt der Wangenknochen und den inneren Augenwinkel tupfen.',
+            'Minimal auf den höchsten Punkt der Wangenknochen und in den inneren Augenwinkel tupfen.',
         },
         {
           type: 'Peptide Lip Gloss',
@@ -555,7 +553,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 18 €',
           shopUrl: 'https://www.douglas.de/de/search?q=peptide+lip+gloss',
           howToUse:
-            'Großzügig auftragen — pflegt wie ein Balsam und schenkt sofort gepflegten Glanz.',
+            'Großzügig auftragen — pflegt wie ein Balm und schenkt sofort diesen Glass-Lip-Glanz.',
         },
         {
           type: 'Creme-Blush',
@@ -563,7 +561,7 @@ export function getMakeupRecommendations(
           priceHint: 'ca. 22 €',
           shopUrl: 'https://www.douglas.de/de/search?q=creme+blush+peach',
           howToUse:
-            'Mit den Fingerspitzen sanft auf die Wangenmitte klopfen für einen wachen Spaziergangs-Teint.',
+            'Mit den Fingerspitzen sanft auf die Wangenmitte klopfen für einen frischen, wachen Teint.',
         },
       ],
     },
@@ -595,8 +593,8 @@ export function matchPerfumesForLook(
       perfume,
       reason:
         idx === 0
-          ? `Top-Match bei ${weather.temperatureC} °C für ${occasion}: ${perfume.baseNotes.slice(0, 2).join(' & ')} tragen den Look perfekt.`
-          : `Elegante Alternative aus deinem Schrank mit ${perfume.heartNotes[0] || perfume.family}.`,
+          ? `Dein Match für ${weather.temperatureC} °C und ${occasion}: ${perfume.baseNotes.slice(0, 2).join(' & ')} geben dem Look die richtige Tiefe.`
+          : `Schöne Alternative aus deiner Sammlung mit ${perfume.heartNotes[0] || perfume.family}.`,
     }));
 
   return { ownedMatches: scored, discoveries };

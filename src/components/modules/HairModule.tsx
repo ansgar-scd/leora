@@ -20,7 +20,7 @@ export const HairModule: React.FC<HairModuleProps> = ({ outfit }) => {
   return (
     <div className="space-y-4 pb-4">
       <p className="text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-        Abgestimmt auf Ausschnitt, Anlass ({outfit.occasion}) und dein {profile.hairColor.toLowerCase()}es Haar.
+        Abgestimmt auf deinen Ausschnitt, den Anlass ({outfit.occasion}) und dein {profile.hairColor.toLowerCase()}es Haar.
       </p>
 
       {/* 3 horizontale Look-Karten */}
@@ -63,12 +63,12 @@ export const HairModule: React.FC<HairModuleProps> = ({ outfit }) => {
         })}
       </div>
 
-      {/* Dynamische Detail-Box: Was du dafür brauchst + Styling-Tipp */}
+      {/* Dynamische Detail-Box: So gelingt's + Was du brauchst */}
       {activeLook && (
         <div className="space-y-3">
           <div className="surface-satin rounded-2xl p-3.5">
             <p className="text-[11px] uppercase tracking-wider font-semibold mb-1" style={{ color: 'var(--accent-gold)' }}>
-              Kurzer Styling-Tipp
+              So gelingt&apos;s
             </p>
             <p className="text-[13px] leading-relaxed" style={{ color: 'var(--text-on-dark-primary)' }}>
               {activeLook.stylingTip}
@@ -77,7 +77,7 @@ export const HairModule: React.FC<HairModuleProps> = ({ outfit }) => {
 
           <div className="space-y-2">
             <p className="text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-on-dark-secondary)' }}>
-              Was du dafür brauchst
+              Was du brauchst
             </p>
             {activeLook.tools.map((tool) => (
               <div

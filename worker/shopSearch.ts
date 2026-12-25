@@ -144,7 +144,7 @@ export async function fetchOpenGraphMetadata(targetUrl: string): Promise<{
         blocked: true,
         brand: parsed.hostname.replace(/^www\./, ''),
         message:
-          'Dieser Shop blockiert automatische Link-Abrufe (Bot-Schutz). Mach einfach einen kurzen Screenshot der Produktseite und importiere ihn per „Smart Foto-Scan“.',
+          'Dieser Shop blockiert direkte Link-Imports. Mach einfach einen kurzen Screenshot der Produktseite und lade ihn über den Foto-Scan hoch.',
       };
     }
 

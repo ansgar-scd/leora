@@ -10,7 +10,7 @@ export type ClothingCategory =
   | 'Schuhe';
 
 export type JewelryCategory =
-  | 'Halsketten'
+  | 'Ketten'
   | 'Ohrringe'
   | 'Ringe & Armbänder'
   | 'Uhren'
@@ -28,13 +28,13 @@ export type Occasion =
   | 'Geburtstag'
   | 'Event'
   | 'Freizeit'
-  | 'Wochenende / Packliste';
+  | 'Wochenende';
 
 export type CutTag =
   | 'Körperbetont'
   | 'Lässig'
-  | 'Rückenbetont'
-  | 'Dekolleté-betont'
+  | 'Rückenfrei'
+  | 'Dekolleté-Fokus'
   | 'Tailliert'
   | 'Oversized'
   | 'Warm / Layering';

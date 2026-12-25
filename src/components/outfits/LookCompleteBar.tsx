@@ -9,8 +9,8 @@ interface LookCompleteBarProps {
 }
 
 const CHIPS: { id: LookModuleTab; label: string; Icon: LucideIcon }[] = [
-  { id: 'vton', label: 'Anprobieren', Icon: UserCheck },
-  { id: 'hair', label: 'Frisuren', Icon: Scissors },
+  { id: 'vton', label: 'Anprobe', Icon: UserCheck },
+  { id: 'hair', label: 'Haare', Icon: Scissors },
   { id: 'makeup', label: 'Make-up', Icon: Palette },
   { id: 'perfume', label: 'Parfum', Icon: Sparkles },
 ];

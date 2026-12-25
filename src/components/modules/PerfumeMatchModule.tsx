@@ -85,7 +85,7 @@ export const PerfumeMatchModule: React.FC<PerfumeMatchModuleProps> = ({ outfit }
                   className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1"
                   style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-on-gold)' }}
                 >
-                  ONLINE-TIPP
+                  Entdeckung
                 </span>
                 <p className="font-display text-[15px] leading-tight" style={{ color: 'var(--text-on-cream-primary)' }}>
                   {perfume.brand} · {perfume.name}

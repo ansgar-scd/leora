@@ -47,7 +47,7 @@ export async function transcribeVoiceBlob(blob: Blob): Promise<{ text: string; i
     // Fallback unten
   }
   return {
-    text: 'Heute Abend Geburtstag einer Freundin — gerne körperbetont & rückenbetont, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango.',
+    text: 'Heute Abend Geburtstag einer Freundin — gerne körperbetont und rückenfrei, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango.',
     isFallback: true,
   };
 }
@@ -103,7 +103,7 @@ export async function requestStylistChat(params: {
   // Deterministischer lokaler Fallback (analysiert den Wunsch präzise)
   const lower = params.message.toLowerCase();
   const cuts: CutTag[] = [];
-  if (lower.includes('rücken')) cuts.push('Rückenbetont');
+  if (lower.includes('rücken')) cuts.push('Rückenfrei');
   if (lower.includes('körper') || lower.includes('eng')) cuts.push('Körperbetont');
   if (lower.includes('warm') || lower.includes('kalt')) cuts.push('Warm / Layering');
   if (lower.includes('lässig')) cuts.push('Lässig');
@@ -121,7 +121,7 @@ export async function requestStylistChat(params: {
 
   const outfit = composeStyledOutfitLocally({
     occasion,
-    cuts: cuts.length > 0 ? cuts : ['Körperbetont', 'Rückenbetont'],
+    cuts: cuts.length > 0 ? cuts : ['Körperbetont', 'Rückenfrei'],
     onlineSearchEnabled: params.onlineSearchEnabled,
     shops: params.shops,
     budgetMax: params.budgetMax,
@@ -131,10 +131,10 @@ export async function requestStylistChat(params: {
   });
 
   const replyText = params.hasAttachedPhoto
-    ? `Das Foto passt hervorragend zu deiner Farbpalette! Kombiniert mit deinem Schrank entsteht ein stimmiger ${occasion}-Look (${outfit.matchScore} % Match).`
+    ? `Das Teil passt richtig gut zu deiner Farbpalette. Mit Stücken aus deinem Schrank ergibt das einen stimmigen ${occasion}-Look (${outfit.matchScore} % Match).`
     : params.onlineSearchEnabled
-      ? `Perfekt für deine ${params.profile.bodyType}-Silhouette und ${params.weather.temperatureC} °C! Ich habe deinen Schrank mit ${outfit.onlineTips.length} passenden Online-Tipps (inkl. Schuh-Passform-Hinweis) ergänzt:`
-      : `Hier ist ein stimmiger ${occasion}-Look komplett aus deinem eigenen Schrank, abgestimmt auf deine Maße und ${params.weather.temperatureC} °C:`;
+      ? `Abgestimmt auf deine ${params.profile.bodyType}-Silhouette und ${params.weather.temperatureC} °C — ich habe deinen Schrank mit ${outfit.onlineTips.length} passenden Shop-Tipps (inkl. Schuh-Passform) ergänzt:`
+      : `Ein stimmiger ${occasion}-Look komplett aus deinem Schrank, abgestimmt auf deinen Fit und ${params.weather.temperatureC} °C:`;
 
   return { replyText, outfit };
 }
@@ -215,7 +215,7 @@ export async function importShopUrlMetadata(url: string): Promise<{
         blocked: true,
         brand,
         message:
-          'Zara blockiert automatische Link-Abrufe (Bot-Schutz). Mach kurz einen Screenshot der Produktseite und wähle „Smart Foto-Scan“ — wir schneiden das Teil sofort sauber aus.',
+          'Zara lässt direkte Link-Imports leider nicht zu. Mach kurz einen Screenshot der Seite und nutze den Foto-Scan — wir schneiden das Teil sofort sauber aus.',
       };
     }
     return {
@@ -226,7 +226,7 @@ export async function importShopUrlMetadata(url: string): Promise<{
   } catch {
     return {
       ok: false,
-      message: 'Bitte gib eine gültige Shop-URL ein (z. B. https://shop.mango.com/...).',
+      message: 'Das sieht noch nicht nach einem gültigen Shop-Link aus (z. B. https://shop.mango.com/...).',
     };
   }
 }
@@ -261,6 +261,6 @@ export async function requestVirtualTryOn(params: {
   return {
     ok: false,
     fallbackReason:
-      'Die kostenlose VTON-Queue (Hugging Face IDM-VTON / CatVTON) ist im Offline-/Demo-Modus aktuell nicht verbunden. Du siehst stattdessen deine hochauflösende Studio-Collage — sobald der Worker aktiv oder dein eigener ComfyUI-Endpoint hinterlegt ist, wird dein Twin live gerendert.',
+      'Die Live-Anprobe ist im Demo-Modus gerade im Standby. Bis dahin siehst du deine hochauflösende Studio-Collage — sobald die Anprobe verbunden oder dein eigener Endpoint aktiv ist, wird dein Twin live gerendert.',
   };
 }

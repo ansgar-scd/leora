@@ -122,7 +122,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
         const box = boxes[i];
         setFloatingTask({
           id: `crop-${i}`,
-          label: `Stelle Teil ${i + 1}/${boxes.length} lokal frei…`,
+          label: `Schneide Teil ${i + 1}/${boxes.length} frei…`,
           progress: Math.round(((i + 0.3) / boxes.length) * 100),
         });
         const croppedBlob = await cropImageByBBox(scanPreview, box);
@@ -131,7 +131,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
           (pct) =>
             setFloatingTask({
               id: `crop-${i}`,
-              label: `Freistellung Teil ${i + 1}/${boxes.length}…`,
+              label: `Teil ${i + 1}/${boxes.length} wird freigestellt…`,
               progress: Math.round(((i + pct / 100) / boxes.length) * 100),
             })
         );
@@ -160,7 +160,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
 
       setFloatingTask({
         id: 'scan-done',
-        label: `${boxes.length} Teile in deinen Schrank importiert ✓`,
+        label: `${boxes.length} Teile im Schrank gespeichert ✓`,
         tone: 'success',
       });
       setTimeout(() => setFloatingTask(null), 2400);
@@ -177,7 +177,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
     for (let i = 0; i < files.length; i++) {
       setFloatingTask({
         id: `burst-${i}`,
-        label: `Serien-Import ${i + 1}/${files.length}…`,
+        label: `Importiere ${i + 1}/${files.length}…`,
         progress: Math.round(((i + 0.5) / files.length) * 100),
       });
       const compressed = await compressToWebP(files[i]);
@@ -209,7 +209,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
     setBurstCount((c) => c + files.length);
     setFloatingTask({
       id: 'burst-done',
-      label: `${files.length} Foto(s) ohne Unterbrechung gespeichert ✓`,
+      label: `${files.length} Foto(s) direkt gespeichert ✓`,
       tone: 'success',
     });
     setTimeout(() => setFloatingTask(null), 2200);
@@ -245,7 +245,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
         wearCount: 0,
         createdAt: new Date().toISOString().slice(0, 10),
       });
-      showToast('Teil per Shop-Link importiert ✓');
+      showToast('Teil über Link importiert ✓');
       onClose();
     }
   };
@@ -282,7 +282,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
       seasons: ['Frühling', 'Herbst', 'Winter'],
       occasions: ['Alltag', 'Date Night'],
       image: STUDIO_ART.perfumeMaison,
-      description: 'Per Schnellsuche angelegt und dauerhaft im lokalen Duft-Cache gespeichert.',
+      description: 'Direkt für deinen Schrank gespeichert.',
     });
     showToast(`${name} zu deinen Parfums hinzugefügt ✓`);
     onClose();
@@ -306,19 +306,19 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
             <div>
               <Drawer.Title className="font-display text-[22px]">
                 {mode === 'menu'
-                  ? 'In den Schrank importieren'
+                  ? 'Neues Teil hinzufügen'
                   : mode === 'scan'
-                    ? 'Smart Foto-Scan'
+                    ? 'Foto-Scan'
                     : mode === 'camera'
-                      ? 'Kamera-Serienmodus'
+                      ? 'Serien-Kamera'
                       : mode === 'link'
-                        ? 'Shop-Link importieren'
+                        ? 'Über Shop-Link'
                         : 'Parfum hinzufügen'}
               </Drawer.Title>
               <Drawer.Description className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
                 {mode === 'menu'
-                  ? 'Wähle den schnellsten Weg für dein neues Teil'
-                  : '100 % lokal im Browser freigestellt · 0 €'}
+                  ? 'Such dir aus, wie es am schnellsten geht'
+                  : 'Privat auf deinem Gerät freigestellt · Kostenlos'}
               </Drawer.Description>
             </div>
             <button
@@ -349,7 +349,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                     }}
                   >
                     <div className="min-w-0">
-                      <p className="text-[12px] font-bold">Shop-Link in Zwischenablage erkannt</p>
+                      <p className="text-[12px] font-bold">Shop-Link kopiert — direkt importieren?</p>
                       <p className="text-[11px] truncate opacity-85">{clipboardHint}</p>
                     </div>
                     <Link2 className="w-4 h-4 shrink-0" />
@@ -360,26 +360,26 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   {
                     id: 'scan' as const,
                     Icon: Scan,
-                    title: 'Smart Foto-Scan (Selfies & Screenshots)',
-                    desc: 'Erkennt mehrere Teile pro Foto, editierbarer Crop-Rahmen & lokale Freistellung.',
+                    title: 'Foto-Scan (Selfies & Screenshots)',
+                    desc: 'Erkennt mehrere Teile auf einem Bild und schneidet sie sauber frei.',
                   },
                   {
                     id: 'camera' as const,
                     Icon: Camera,
-                    title: 'Kamera (Serienmodus)',
-                    desc: 'Mehrere Kleidungsstücke direkt hintereinander abfotografieren ohne Bestätigungsdialog.',
+                    title: 'Serien-Kamera',
+                    desc: 'Mehrere Teile direkt hintereinander fotografieren — ganz ohne Zwischenklicks.',
                   },
                   {
                     id: 'link' as const,
                     Icon: Link2,
-                    title: 'Shop-Link / Zwischenablage',
-                    desc: 'Zara, Mango, Zalando, Douglas — OpenGraph-Import ohne KI-Verfälschung.',
+                    title: 'Über Shop-Link',
+                    desc: 'Link von Zara, Mango, Zalando oder Douglas einfügen und Originalbild übernehmen.',
                   },
                   {
                     id: 'perfume' as const,
                     Icon: Sparkles,
-                    title: 'Parfum per Name hinzufügen',
-                    desc: 'Sofort-Suche in der Duft-Datenbank inkl. Duftpyramide & Flakon.',
+                    title: 'Parfum suchen',
+                    desc: 'Einfach Namen eintippen — Flakon und Duftnoten kommen automatisch dazu.',
                   },
                 ].map((opt) => (
                   <button
@@ -407,7 +407,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
               </>
             )}
 
-            {/* 1. Smart Foto-Scan mit editierbarem Crop-Rahmen */}
+            {/* 1. Foto-Scan mit editierbarem Crop-Rahmen */}
             {mode === 'scan' && (
               <div className="space-y-3">
                 <input
@@ -429,9 +429,9 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                     }}
                   >
                     <Scan className="w-8 h-8" style={{ color: 'var(--accent-gold)' }} />
-                    <p className="text-[14px] font-semibold">Selfie oder Shop-Screenshot wählen</p>
+                    <p className="text-[14px] font-semibold">Foto oder Screenshot auswählen</p>
                     <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Mehrere Teile werden erkannt & lokal im Browser freigestellt
+                      Mehrere Teile werden automatisch erkannt und sauber freigestellt
                     </p>
                   </button>
                 ) : (
@@ -471,7 +471,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                       <div className="surface-satin rounded-2xl p-3 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-[12px] font-semibold">
-                            Rahmen feinjustieren: {boxes[selectedBoxIdx].label}
+                            Ausschnitt anpassen: {boxes[selectedBoxIdx].label}
                           </span>
                           <span className="text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
                             {boxes.length} Teile erkannt
@@ -483,14 +483,14 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                             onClick={() => adjustBox('top', -30)}
                             className="py-1.5 rounded-lg bg-[#3A0B14]"
                           >
-                            Oben ↑
+                            Hoch ↑
                           </button>
                           <button
                             type="button"
                             onClick={() => adjustBox('bottom', 30)}
                             className="py-1.5 rounded-lg bg-[#3A0B14]"
                           >
-                            Unten ↓
+                            Runter ↓
                           </button>
                           <button
                             type="button"
@@ -517,14 +517,14 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                       className="btn-gold w-full py-3.5 rounded-full text-[14px] flex items-center justify-center gap-2 disabled:opacity-60"
                     >
                       <Check className="w-4 h-4" />
-                      {scanBusy ? 'Freistellung läuft…' : `${boxes.length} Teile freistellen & speichern`}
+                      {scanBusy ? 'Wird freigestellt…' : `${boxes.length} Teile speichern`}
                     </button>
                   </>
                 )}
               </div>
             )}
 
-            {/* 2. Kamera Serienmodus */}
+            {/* 2. Serien-Kamera */}
             {mode === 'camera' && (
               <div className="space-y-3 text-center">
                 <input
@@ -538,13 +538,13 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                 />
                 <div className="surface-satin rounded-2xl p-6 space-y-3">
                   <Camera className="w-10 h-10 mx-auto" style={{ color: 'var(--accent-gold)' }} />
-                  <p className="text-[14px] font-semibold">Schnell-Serienaufnahme</p>
+                  <p className="text-[14px] font-semibold">Mehrere Teile am Stück</p>
                   <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                    Jedes Foto wird automatisch auf 1024 px komprimiert und nacheinander (Queue = 1) lokal freigestellt.
+                    Fotografiere einfach drauflos — Leora optimiert jedes Bild im Hintergrund und stellt es sauber frei.
                   </p>
                   {burstCount > 0 && (
                     <p className="text-[12px] font-semibold" style={{ color: 'var(--accent-gold)' }}>
-                      In dieser Session aufgenommen: {burstCount} Teil(e) ✓
+                      Gerade aufgenommen: {burstCount} Teil(e) ✓
                     </p>
                   )}
                 </div>
@@ -553,12 +553,12 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   onClick={() => cameraInputRef.current?.click()}
                   className="btn-gold w-full py-3.5 rounded-full text-[14px]"
                 >
-                  Kamera öffnen & Teil aufnehmen
+                  Kamera öffnen
                 </button>
               </div>
             )}
 
-            {/* 3. Shop-Link / Zwischenablage */}
+            {/* 3. Über Shop-Link */}
             {mode === 'link' && (
               <div className="space-y-3">
                 <input
@@ -574,7 +574,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   onClick={() => handleShopLinkFetch()}
                   className="btn-gold w-full py-3.5 rounded-full text-[14px] disabled:opacity-50"
                 >
-                  {linkBusy ? 'Lade Produktdaten…' : 'Per OpenGraph importieren'}
+                  {linkBusy ? 'Wird geladen…' : 'Teil importieren'}
                 </button>
 
                 {linkResult && !linkResult.ok && (
@@ -591,7 +591,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                         onClick={() => setMode('scan')}
                         className="btn-gold w-full py-2.5 rounded-full text-[13px]"
                       >
-                        Direkt zum Screenshot-Scan wechseln
+                        Zum Foto-Scan wechseln
                       </button>
                     )}
                   </div>
@@ -599,7 +599,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
               </div>
             )}
 
-            {/* 4. Parfum per Name hinzufügen */}
+            {/* 4. Parfum hinzufügen */}
             {mode === 'perfume' && (
               <div className="space-y-3">
                 <div className="relative">
@@ -645,9 +645,9 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                       className="tap-scale w-full surface-satin rounded-2xl p-3.5 text-left flex items-center justify-between"
                     >
                       <div>
-                        <p className="text-[13px] font-semibold">„{perfumeQuery.trim()}“ anlegen</p>
+                        <p className="text-[13px] font-semibold">„{perfumeQuery.trim()}“ neu anlegen</p>
                         <p className="text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                          Live-Fallback mit dauerhaftem lokalem Cache
+                          Direkt für deinen Schrank speichern
                         </p>
                       </div>
                       <Plus className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />

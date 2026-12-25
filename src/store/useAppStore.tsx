@@ -132,13 +132,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             await db.chatMessages.bulkPut(INITIAL_CHAT_MESSAGES);
           }
         );
-      } else if (existingProfile.name === 'Leora' || !existingProfile.age) {
+      } else if (existingProfile.name === 'Leora' || !existingProfile.age || !localStorage.getItem('leora_copy_v2')) {
         await db.profile.put({
           ...existingProfile,
           name: existingProfile.name === 'Leora' ? 'Emily' : existingProfile.name,
           age: existingProfile.age || 21,
+          shoeFitRule:
+            existingProfile.shoeFitRule === 'Wide Fit → Gr. 40 | Schmal geschnitten → Gr. 41'
+              ? 'Wide Fit → Gr. 40 | Schmaler Schnitt → Gr. 41'
+              : existingProfile.shoeFitRule,
+          preferredCuts: existingProfile.preferredCuts.map((c) =>
+            (c as string) === 'Rückenbetont'
+              ? 'Rückenfrei'
+              : (c as string) === 'Dekolleté-betont'
+                ? 'Dekolleté-Fokus'
+                : c
+          ),
         });
         await db.chatMessages.put(INITIAL_CHAT_MESSAGES[0]);
+        await db.perfumes.bulkPut(SEED_PERFUMES);
+        const existingItems = await db.items.toArray();
+        for (const it of existingItems) {
+          const nextCat = (it.category as string) === 'Halsketten' ? 'Ketten' : it.category;
+          const nextCuts = it.cutTags.map((c) =>
+            (c as string) === 'Rückenbetont'
+              ? 'Rückenfrei'
+              : (c as string) === 'Dekolleté-betont'
+                ? 'Dekolleté-Fokus'
+                : c
+          );
+          if (nextCat !== it.category || JSON.stringify(nextCuts) !== JSON.stringify(it.cutTags)) {
+            await db.items.update(it.id, { category: nextCat as WardrobeItem['category'], cutTags: nextCuts });
+          }
+        }
+        localStorage.setItem('leora_copy_v2', '1');
       }
 
       const liveWeather = await fetchLiveWeather(existingProfile?.city || 'Düsseldorf');
@@ -180,7 +207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (id: string) => {
       await db.items.delete(id);
       setSelectedItem((curr) => (curr && curr.id === id ? null : curr));
-      showToast('Teil aus dem Schrank entfernt');
+      showToast('Aus dem Schrank entfernt');
     },
     [showToast]
   );
@@ -192,7 +219,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveOutfit = useCallback(
     async (outfit: Outfit) => {
       await db.outfits.put(outfit);
-      showToast('Outfit im Lookbook gespeichert ✓');
+      showToast('Look im Lookbook gespeichert ✓');
     },
     [showToast]
   );
@@ -226,7 +253,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
       }
-      showToast('Heute getragen ✓ · 7-Tage-Cooldown aktiv');
+      showToast('Heute getragen ✓ · 7 Tage Pause aktiv');
     },
     [showToast]
   );
@@ -247,7 +274,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         wornDate: today,
         positiveSignal: true,
       });
-      showToast(`${item.name} als heute getragen markiert ✓`);
+      showToast(`${item.name} für heute eingetragen ✓`);
     },
     [showToast]
   );
@@ -262,11 +289,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (enabled) {
         await db.items.bulkPut(SEED_WARDROBE_ITEMS);
         await db.outfits.bulkPut(SEED_OUTFITS);
-        showToast('Demo-Starter-Inventar aktiviert');
+        showToast('Beispiel-Garderobe aktiviert');
       } else {
         const seedIds = SEED_WARDROBE_ITEMS.map((i) => i.id);
         await db.items.bulkDelete(seedIds);
-        showToast('Demo-Teile ausgeblendet — bereit für deinen eigenen Schrank');
+        showToast('Beispiel-Teile ausgeblendet — Platz für deinen Schrank');
       }
     },
     [updateProfile, showToast]
@@ -298,7 +325,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await db.chatMessages.bulkPut(INITIAL_CHAT_MESSAGES);
       }
     );
-    showToast('Lokale Daten gelöscht');
+    showToast('Alle lokalen Daten gelöscht');
   }, [showToast]);
 
   const styleWithItem = useCallback((item: WardrobeItem, target: 'stylist' | 'builder') => {

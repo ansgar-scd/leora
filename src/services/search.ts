@@ -2,9 +2,9 @@ import MiniSearch from 'minisearch';
 import type { WardrobeItem, PerfumeItem } from '../types/wardrobe';
 
 const SYNONYM_MAP: Record<string, string[]> = {
-  abends: ['Date Night', 'Event', 'Geburtstag', 'Schwarz', 'Satin', 'Rückenbetont'],
+  abends: ['Date Night', 'Event', 'Geburtstag', 'Schwarz', 'Satin', 'Rückenfrei'],
   büro: ['Arbeit', 'Blazer', 'Seidenbluse', 'Tailored'],
-  goldkette: ['Halsketten', 'Gold', 'Gelbgold', 'Gliederkette'],
+  goldkette: ['Ketten', 'Gold', 'Gelbgold', 'Gliederkette'],
   ohrringe: ['Creolen', 'Gold', 'Ohrringe'],
   warm: ['Wollmantel', 'Kaschmir', 'Winter', 'Herbst'],
   kleid: ['Kleider', 'Midi-Kleid', 'Slipdress'],

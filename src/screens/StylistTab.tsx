@@ -24,8 +24,8 @@ const WIZARD_OCCASIONS = ['Alltag', 'Arbeit', 'Date Night', 'Geburtstag', 'Event
 const CUT_OPTIONS: CutTag[] = [
   'Körperbetont',
   'Lässig',
-  'Rückenbetont',
-  'Dekolleté-betont',
+  'Rückenfrei',
+  'Dekolleté-Fokus',
   'Tailliert',
   'Oversized',
   'Warm / Layering',
@@ -51,7 +51,7 @@ export const StylistTab: React.FC = () => {
   const [occasion, setOccasion] = useState('Geburtstag');
   const [customOccasion, setCustomOccasion] = useState('');
   const [addingCustomOccasion, setAddingCustomOccasion] = useState(false);
-  const [selectedCuts, setSelectedCuts] = useState<CutTag[]>(['Körperbetont', 'Rückenbetont']);
+  const [selectedCuts, setSelectedCuts] = useState<CutTag[]>(['Körperbetont', 'Rückenfrei']);
   const [colorMood, setColorMood] = useState('Egal');
   // Progressive Disclosure: Online-Suche standardmäßig AUS!
   const [onlineSearchEnabled, setOnlineSearchEnabled] = useState(false);
@@ -175,9 +175,9 @@ export const StylistTab: React.FC = () => {
       setRecording(true);
     } catch {
       // Fallback ohne Mikrofon-Zugriff (z. B. Desktop-Testumgebung)
-      showToast('Mikrofon nicht verfügbar — Sprach-Demo wird eingefügt');
+      showToast('Mikrofon gerade nicht verfügbar — Sprach-Beispiel eingefügt');
       await sendChatText(
-        'Heute Abend Geburtstag einer Freundin. Gerne körperbetont & rückenbetont, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango!',
+        'Heute Abend Geburtstag einer Freundin — gerne körperbetont und rückenfrei, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango.',
         true,
         14
       );
@@ -247,7 +247,7 @@ export const StylistTab: React.FC = () => {
           onChange={setMode}
           options={[
             { value: 'wizard', label: 'Auswahl' },
-            { value: 'chat', label: 'Freier Chat' },
+            { value: 'chat', label: 'Chat' },
           ]}
         />
 
@@ -386,20 +386,20 @@ export const StylistTab: React.FC = () => {
               </div>
             </section>
 
-            {/* Progressive Disclosure: Online-Suche & Ergänzung (standardmäßig AUS!) */}
+            {/* Progressive Disclosure: Online-Ergänzungen (standardmäßig AUS!) */}
             <section className="surface-satin rounded-[22px] p-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[14px] font-semibold">Online-Suche & Ergänzung</p>
+                  <p className="text-[14px] font-semibold">Online-Ergänzungen</p>
                   <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                    Fehlende Teile online suchen
+                    Fehlt noch was? Online mitschauen
                   </p>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={onlineSearchEnabled}
-                  aria-label="Fehlende Teile online suchen"
+                  aria-label="Fehlt noch was? Online mitschauen"
                   onClick={() => setOnlineSearchEnabled((v) => !v)}
                   className="w-12 h-7 rounded-full p-0.5 transition-colors flex items-center"
                   style={{
@@ -422,7 +422,7 @@ export const StylistTab: React.FC = () => {
                   >
                     <div className="space-y-1.5">
                       <p className="text-[11px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                        Wunsch-Shops
+                        Lieblings-Shops
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {profile.wishlistShops.map((shop) => {
@@ -449,7 +449,7 @@ export const StylistTab: React.FC = () => {
 
                     <div className="space-y-1">
                       <label className="text-[11px] uppercase tracking-wider font-semibold block" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                        Maximales Budget (optional)
+                        Budget-Limit (optional)
                       </label>
                       <input
                         type="number"
@@ -474,7 +474,7 @@ export const StylistTab: React.FC = () => {
               className="btn-gold w-full py-3.5 rounded-full text-[15px] inline-flex items-center justify-center gap-2"
             >
               <Sparkles className="w-4 h-4" />
-              Outfit zusammenstellen ✨
+              Look erstellen
             </button>
           </div>
         </div>
@@ -515,7 +515,7 @@ export const StylistTab: React.FC = () => {
                           <Mic className="w-3.5 h-3.5" />
                         </span>
                         <span className="text-[11px] font-semibold" style={{ color: 'var(--accent-gold)' }}>
-                          Sprachnachricht · 0:{String(msg.voiceDurationSec || 12).padStart(2, '0')}
+                          Sprachnotiz · 0:{String(msg.voiceDurationSec || 12).padStart(2, '0')}
                         </span>
                       </div>
                     )}
@@ -603,7 +603,7 @@ export const StylistTab: React.FC = () => {
                           onClick={() => openOutfitDetail(msg.suggestedOutfit!)}
                           className="btn-burgundy w-full py-2.5 rounded-full text-[12px] inline-flex items-center justify-center gap-1"
                         >
-                          Vollständigen Look & Anprobe öffnen
+                          Look & Anprobe öffnen
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -619,7 +619,7 @@ export const StylistTab: React.FC = () => {
             {chatSending && (
               <div className="surface-satin rounded-2xl px-3.5 py-2.5 inline-flex items-center gap-2 text-[12px]">
                 <Sparkles className="w-3.5 h-3.5 animate-pulse" style={{ color: 'var(--accent-gold)' }} />
-                Prüfe Schrank, Passform-Regeln & Wetter…
+                Schaut in deinen Schrank & prüft das Wetter…
               </div>
             )}
           </div>
@@ -668,7 +668,7 @@ export const StylistTab: React.FC = () => {
                   ))}
                 </div>
                 <span className="text-[11px] font-semibold" style={{ color: 'var(--accent-gold)' }}>
-                  Hört zu…
+                  Ich höre zu…
                 </span>
               </div>
             )}
@@ -700,7 +700,7 @@ export const StylistTab: React.FC = () => {
                     sendChatText(chatInput);
                   }
                 }}
-                placeholder="Nachricht oder Sprache…"
+                placeholder="Schreib mir oder sprich kurz ein…"
                 className="flex-1 px-4 py-2.5 rounded-full surface-satin text-[#FAF6EE] placeholder:text-[#D9C2C7]/60 outline-none"
               />
 
