@@ -1,6 +1,6 @@
 export interface Env {
   DB: D1Database;
-  MEDIA_BUCKET: R2Bucket;
+  MEDIA_BUCKET?: R2Bucket;
   AI: Ai;
   ASSETS?: Fetcher;
   APP_NAME: string;

@@ -1,4 +1,5 @@
 name = "atelier-wardrobe"
+account_id = "f090d468ca826d890ccab4757f32cf84"
 main = "worker/index.ts"
 compatibility_date = "2025-02-14"
 compatibility_flags = ["nodejs_compat"]
@@ -17,13 +18,13 @@ STORAGE_PROVIDER = "r2"
 [[d1_databases]]
 binding = "DB"
 database_name = "atelier-wardrobe-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "8b4b0485-a5a4-45df-8369-bd2d59436a20"
 migrations_dir = "migrations"
 
-# R2 Object Storage (Free Tier: 10 GB, 0 € Egress)
-[[r2_buckets]]
-binding = "MEDIA_BUCKET"
-bucket_name = "atelier-wardrobe-media"
+# R2 Object Storage (Free Tier: 10 GB, 0 € Egress — nach einmaliger Aktivierung im Cloudflare Dashboard einkommentieren)
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "atelier-wardrobe-media"
 
 # Cloudflare Workers AI (Free Tier: 10.000 Neurons/Tag)
 [ai]

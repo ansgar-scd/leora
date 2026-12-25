@@ -67,6 +67,24 @@ class SupabaseMediaStorage implements MediaStorage {
   }
 }
 
+class InlineDataUrlStorage implements MediaStorage {
+  async putObject(
+    _key: string,
+    body: ArrayBuffer | Uint8Array | string,
+    contentType: string
+  ): Promise<string> {
+    if (typeof body === 'string') return body;
+    const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return `data:${contentType};base64,${btoa(bin)}`;
+  }
+
+  async getObject(_key: string): Promise<{ body: ReadableStream; contentType: string } | null> {
+    return null;
+  }
+}
+
 export function createMediaStorage(env: Env): MediaStorage {
   if (env.STORAGE_PROVIDER === 'supabase' && env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
     return new SupabaseMediaStorage(
@@ -75,5 +93,8 @@ export function createMediaStorage(env: Env): MediaStorage {
       env.SUPABASE_BUCKET || 'atelier-media'
     );
   }
-  return new R2MediaStorage(env.MEDIA_BUCKET);
+  if (env.MEDIA_BUCKET) {
+    return new R2MediaStorage(env.MEDIA_BUCKET);
+  }
+  return new InlineDataUrlStorage();
 }
