@@ -86,7 +86,7 @@ export const ProfileTab: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `atelier-wardrobe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `leora-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('JSON-Export heruntergeladen ✓');
@@ -106,11 +106,21 @@ export const ProfileTab: React.FC = () => {
     <div className="h-full overflow-y-auto px-4 pb-6 space-y-3.5">
       {/* Header */}
       <header className="pt-2 flex items-center justify-between gap-2">
-        <div>
-          <h1 className="font-display text-[32px] leading-tight">Profil</h1>
-          <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-            Deine Maße, Farbtyp, Passform-Regeln & Twin
-          </p>
+        <div className="flex items-center gap-3">
+          <img
+            src="/icons/leora-logo.png"
+            alt="Leora"
+            className="w-11 h-11 rounded-2xl border object-cover shrink-0"
+            style={{ borderColor: 'var(--border-gold-hairline)' }}
+          />
+          <div>
+            <h1 className="font-display text-[30px] leading-tight">
+              {profile.name}, {profile.age}
+            </h1>
+            <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
+              Dein Leora-Profil · Maße, Farbtyp & Twin
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -370,6 +380,30 @@ export const ProfileTab: React.FC = () => {
               {/* Body Editor */}
               {editSheet === 'body' && (
                 <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="col-span-2 block space-y-1">
+                      <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
+                        Name
+                      </span>
+                      <input
+                        type="text"
+                        value={profile.name}
+                        onChange={(e) => updateProfile({ name: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl surface-satin text-[#FAF6EE]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
+                        Alter
+                      </span>
+                      <input
+                        type="number"
+                        value={profile.age}
+                        onChange={(e) => updateProfile({ age: Number(e.target.value) || 21 })}
+                        className="w-full px-3.5 py-2.5 rounded-xl surface-satin text-[#FAF6EE]"
+                      />
+                    </label>
+                  </div>
                   <label className="block space-y-1">
                     <span className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
                       Körpergröße (cm)

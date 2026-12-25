@@ -74,7 +74,7 @@ export async function renderVirtualTryOn(
       const result = await client.predict('/tryon', [
         req.twinImage,
         req.garmentImages[0] || '',
-        'Atelier Wardrobe Look',
+        'Leora Look',
         true,
         false,
         24,

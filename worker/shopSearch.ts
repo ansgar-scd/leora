@@ -132,7 +132,7 @@ export async function fetchOpenGraphMetadata(targetUrl: string): Promise<{
   try {
     const res = await fetch(parsed.toString(), {
       headers: {
-        'User-Agent': 'AtelierWardrobe-OpenGraphBot/1.0',
+        'User-Agent': 'Leora-OpenGraphBot/1.0',
         Accept: 'text/html',
       },
       redirect: 'follow',

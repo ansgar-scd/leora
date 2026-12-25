@@ -75,7 +75,7 @@ export function buildDailyLooks(
 
   const variants = [
     {
-      title: isEvening ? 'Abend-Silhouette' : 'Atelier Signature',
+      title: isEvening ? 'Abend-Silhouette' : 'Leora Signature',
       preferDress: isEvening,
       note: weather.isCold
         ? `Taillierter Layer-Look für ${weather.temperatureC} °C in ${weather.city} — perfekt für deine ${profile.bodyType}-Silhouette.`

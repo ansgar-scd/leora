@@ -132,6 +132,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             await db.chatMessages.bulkPut(INITIAL_CHAT_MESSAGES);
           }
         );
+      } else if (existingProfile.name === 'Leora' || !existingProfile.age) {
+        await db.profile.put({
+          ...existingProfile,
+          name: existingProfile.name === 'Leora' ? 'Emily' : existingProfile.name,
+          age: existingProfile.age || 21,
+        });
+        await db.chatMessages.put(INITIAL_CHAT_MESSAGES[0]);
       }
 
       const liveWeather = await fetchLiveWeather(existingProfile?.city || 'Düsseldorf');
@@ -268,7 +275,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const exportAllDataJson = useCallback(async () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      app: 'Atelier Wardrobe',
+      app: 'Leora',
       profile: await db.profile.toArray(),
       items: await db.items.toArray(),
       perfumes: await db.perfumes.toArray(),

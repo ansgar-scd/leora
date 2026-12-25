@@ -70,10 +70,26 @@ export const TodayTab: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto px-4 pb-6 space-y-4">
-      {/* Header: Serif-Titel + Live-Wetterzeile */}
+      {/* Header: Leora Brand Lockup + Serif-Titel + Live-Wetterzeile */}
       <header className="pt-2 space-y-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="font-display text-[32px] leading-tight">Heute</h1>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/icons/leora-logo.png"
+              alt="Leora Logo"
+              className="w-8 h-8 rounded-xl border object-cover shrink-0"
+              style={{ borderColor: 'var(--border-gold-hairline)' }}
+            />
+            <div>
+              <p
+                className="text-[10px] font-semibold uppercase tracking-[0.22em] leading-none"
+                style={{ color: 'var(--accent-gold)' }}
+              >
+                Leora
+              </p>
+              <h1 className="font-display text-[30px] leading-none mt-0.5">Heute</h1>
+            </div>
+          </div>
           <button
             type="button"
             onClick={refreshWeatherWithGeo}
@@ -85,7 +101,7 @@ export const TodayTab: React.FC = () => {
           </button>
         </div>
         <p className="text-[13px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-          {todayFormatted} · {weather.temperatureC} °C · {weather.condition}
+          Hallo {profile.name} · {todayFormatted} · {weather.temperatureC} °C · {weather.condition}
         </p>
       </header>
 

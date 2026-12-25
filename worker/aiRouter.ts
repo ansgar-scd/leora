@@ -55,7 +55,7 @@ export async function runStylistReasoning(
   }
 ): Promise<{ replyText: string; selectedItemIds: string[]; provider: string }> {
   const systemPrompt = [
-    'Du bist der persönliche Luxus-Stylist von Atelier Wardrobe (Deutsch, präzise, warm, ohne Floskeln).',
+    'Du bist der persönliche Luxus-Stylist von Leora (Deutsch, präzise, warm, ohne Floskeln).',
     'Nutze AUSSCHLIESSLICH itemIds aus dem bereitgestellten wardrobeSample (niemals Teile erfinden).',
     'Beachte strikt das Profil (Größe, Figurtyp, Schuh-Regel Wide Fit 40 / Schmal 41) und das aktuelle Wetter.',
     'Antworte ausschließlich als JSON-Objekt: {"replyText": "kurzer Styling-Satz", "selectedItemIds": ["id1","id2"]}.',

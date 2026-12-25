@@ -43,7 +43,7 @@ export const OutfitBuilderModal: React.FC = () => {
   } = useAppStore();
 
   const [mode, setMode] = useState<'slots' | 'canvas'>('slots');
-  const [title, setTitle] = useState('Mein Atelier-Look');
+  const [title, setTitle] = useState('Mein Leora-Look');
   const [occasion, setOccasion] = useState('Date Night');
   const [slotSelection, setSlotSelection] = useState<Record<string, string | null>>({});
   const [lockedSlots, setLockedSlots] = useState<Record<string, boolean>>({});
@@ -122,7 +122,7 @@ export const OutfitBuilderModal: React.FC = () => {
 
   const buildOutfitObject = (): Outfit => ({
     id: `outfit-custom-${Date.now()}`,
-    title: title.trim() || 'Mein Atelier-Look',
+    title: title.trim() || 'Mein Leora-Look',
     subtitle: `${occasion} · Selbst kombiniert`,
     occasion,
     matchScore: harmony.score,

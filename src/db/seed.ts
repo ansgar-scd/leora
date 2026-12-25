@@ -10,7 +10,8 @@ import type {
 
 export const INITIAL_PROFILE: UserProfile = {
   id: 'default-profile',
-  name: 'Leora',
+  name: 'Emily',
+  age: 21,
   heightCm: 170,
   clothingSize: 'S / 36',
   bodyType: 'Sanduhr',
@@ -47,7 +48,7 @@ export const INITIAL_PROFILE: UserProfile = {
   morningReminderTime: '06:30',
   morningReminderEnabled: false,
   comfyuiEndpoint: '',
-  pairingToken: 'ATELIER-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+  pairingToken: 'LEORA-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
   demoInventoryEnabled: true,
   showGridBadges: false,
 };
@@ -582,7 +583,7 @@ export const SEED_OUTFITS: Outfit[] = [
   },
   {
     id: 'outfit-autumn-chic',
-    title: 'Burgund & Camel Atelier',
+    title: 'Burgund & Camel Leora',
     subtitle: 'Alltag · Tailliert & Warm',
     occasion: 'Alltag',
     matchScore: 96,
@@ -635,7 +636,7 @@ export const SEED_WEAR_LOGS: WearLog[] = [
   {
     id: 'log-2',
     outfitId: 'outfit-autumn-chic',
-    outfitTitle: 'Burgund & Camel Atelier',
+    outfitTitle: 'Burgund & Camel Leora',
     occasion: 'Alltag',
     itemIds: ['item-coat-burgundy', 'item-knit-cream', 'item-trousers-camel', 'item-boots-burgundy'],
     wornDate: '2026-12-10',
@@ -647,7 +648,7 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
   {
     id: 'msg-welcome',
     role: 'assistant',
-    text: 'Willkommen zurück, Leora. Dein Profil (1,70 m, S, Sanduhr, Wide Fit 40–41) und das aktuelle Wetter sind aktiv. Wofür darf ich dich heute stylen?',
+    text: 'Willkommen zurück, Emily! Dein Profil (21, 1,70 m, S, Sanduhr, Wide Fit 40–41) und das aktuelle Wetter sind aktiv. Wofür darf Leora dich heute stylen?',
     timestamp: '09:30',
   },
 ];

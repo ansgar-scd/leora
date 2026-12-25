@@ -145,6 +145,7 @@ export interface VtonCacheEntry {
 export interface UserProfile {
   id: string;
   name: string;
+  age: number;
   heightCm: number;
   clothingSize: string;
   bodyType: string;

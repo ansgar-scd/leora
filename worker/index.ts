@@ -19,8 +19,8 @@ app.use('/api/*', cors());
 app.get('/api/health', (c) =>
   c.json({
     ok: true,
-    app: c.env.APP_NAME || 'Atelier Wardrobe',
-    stack: 'Cloudflare Worker + Hono + D1 + R2 + Workers AI (0 €)',
+    app: c.env.APP_NAME || 'Leora',
+    stack: 'Cloudflare Worker + Hono + D1 + Workers AI (0 €)',
   })
 );
 
@@ -222,14 +222,14 @@ app.get('/api/widget/today', async (c) => {
   }
 
   return c.json({
-    app: 'Atelier Wardrobe',
+    app: 'Leora',
     city,
     temperatureC,
     condition,
     todayLook: {
-      title: 'Burgund & Camel Atelier',
+      title: 'Burgund & Camel Leora',
       summary: 'Wollmantel Weinrot · Kaschmir Creme · Bundfaltenhose Camel',
-      deepLink: 'https://atelier-wardrobe.pages.dev/?tab=today',
+      deepLink: 'https://leora.iphone-ansgar.workers.dev/?tab=today',
     },
     updatedAt: new Date().toISOString(),
   });
@@ -258,7 +258,7 @@ app.all('*', async (c) => {
   if (c.env.ASSETS) {
     return c.env.ASSETS.fetch(c.req.raw);
   }
-  return c.text('Atelier Wardrobe API active', 200);
+  return c.text('Leora API active', 200);
 });
 
 /**

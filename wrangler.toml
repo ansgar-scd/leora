@@ -1,4 +1,4 @@
-name = "atelier-wardrobe"
+name = "leora"
 account_id = "f090d468ca826d890ccab4757f32cf84"
 main = "worker/index.ts"
 compatibility_date = "2025-02-14"
@@ -10,7 +10,7 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 
 [vars]
-APP_NAME = "Atelier Wardrobe"
+APP_NAME = "Leora"
 DEFAULT_CITY = "Düsseldorf"
 STORAGE_PROVIDER = "r2"
 

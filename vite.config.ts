@@ -9,11 +9,16 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon.svg', 'icons/icon-192.svg', 'icons/icon-512.svg'],
+      includeAssets: [
+        'icons/apple-touch-icon.png',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
+        'icons/leora-logo.png',
+      ],
       manifest: {
-        name: 'Atelier Wardrobe',
-        short_name: 'Atelier',
-        description: 'Dein persönlicher Kleiderschrank, KI-Stylist, Beauty-Guide & virtuelle Anprobe',
+        name: 'Leora',
+        short_name: 'Leora',
+        description: 'Leora — Dein persönlicher Kleiderschrank, KI-Stylist, Beauty-Guide & virtuelle Anprobe',
         theme_color: '#3A0B14',
         background_color: '#3A0B14',
         display: 'standalone',
@@ -23,15 +28,15 @@ export default defineConfig({
         lang: 'de',
         icons: [
           {
-            src: '/icons/icon-192.svg',
+            src: '/icons/icon-192.png',
             sizes: '192x192',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable',
           },
           {
-            src: '/icons/icon-512.svg',
+            src: '/icons/icon-512.png',
             sizes: '512x512',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],

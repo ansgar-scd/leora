@@ -1,4 +1,4 @@
-# Atelier Wardrobe
+# Leora
 
 Luxuriöse, einhändig bedienbare **iOS-Home-Screen-PWA** für Kleiderschrank, KI-Styling, Beauty- & Duft-Abstimmung und virtuelle Anprobe — komplett lauffähig zu **0 € Betriebskosten** (100 % TypeScript/WASM, kein Python, keine Gemini API).
 
