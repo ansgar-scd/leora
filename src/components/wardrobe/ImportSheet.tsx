@@ -194,7 +194,10 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
           progress: Math.round(((i + 0.35) / chosen.length) * 100),
         });
 
-        const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt);
+        const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt, {
+          imageDataUrl: scanPreview,
+          itemName: det.name,
+        });
         setFloatingTask({
           id: `flatlay-${i}`,
           label: `Hintergrund wird entfernt (${i + 1}/${chosen.length})…`,
@@ -253,7 +256,10 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
             label: `Flatlay ${i + 1}/${detected.length}: ${det.name}…`,
             progress: Math.round(((fIdx + (i + 0.7) / Math.max(1, detected.length)) / files.length) * 100),
           });
-          const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt);
+          const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt, {
+            imageDataUrl: originalDataUrl,
+            itemName: det.name,
+          });
           const transparentFlatlay = await stripFlatlayBackground(rawFlatlay);
           const newItem = buildWardrobeItemFromDetected(det, transparentFlatlay, originalDataUrl, totalAdded);
           await addWardrobeItem(newItem);
@@ -305,7 +311,10 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
 
         let studioImage = res.image || '';
         try {
-          const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(enriched.flatlayPrompt);
+          const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(enriched.flatlayPrompt, {
+            imageUrl: res.image || undefined,
+            itemName: res.title || undefined,
+          });
           studioImage = await stripFlatlayBackground(rawFlatlay);
         } catch {
           // Falls Flatlay-Gen kurz nicht erreichbar ist, echtes OpenGraph-Bild nutzen

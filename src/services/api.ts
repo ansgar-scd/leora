@@ -211,12 +211,13 @@ export async function analyzeWardrobePhotoAI(
  * 5. KI-Studio-Flatlay-Generator für ein erkanntes Teil.
  */
 export async function generateGarmentFlatlayAI(
-  flatlayPrompt: string
+  flatlayPrompt: string,
+  ref?: { imageDataUrl?: string; imageUrl?: string; itemName?: string }
 ): Promise<{ imageDataUrl: string; provider: string }> {
   return postJsonStrict<{ imageDataUrl: string; provider: string }>(
     '/api/ai/flatlay',
-    { flatlayPrompt },
-    30000
+    { flatlayPrompt, ...ref },
+    45000
   );
 }
 

@@ -579,31 +579,77 @@ export async function runWardrobeAnalyze(
  */
 export async function generateGarmentFlatlay(
   env: Env,
-  flatlayPrompt: string
+  payload: {
+    flatlayPrompt: string;
+    imageDataUrl?: string;
+    imageUrl?: string;
+    itemName?: string;
+  }
 ): Promise<{ imageDataUrl: string; provider: string }> {
   if (!env.AI) {
     throw new Error('Workers AI Binding nicht verfügbar');
   }
+  const desc = payload.flatlayPrompt.trim();
 
-  const enforcedPrompt = [
-    'Studio e-commerce flat-lay product photography, top-down orthographic view, single isolated fashion item neatly arranged flat and centered with generous white margin:',
-    flatlayPrompt.trim(),
-    'Pure solid #FFFFFF white background, completely flat even diffused studio lighting, zero shadows, no mannequin, no human body, no hands, no hanger, no wrinkles, no text, no watermark, crisp sharp edges, high-fashion luxury catalog quality.',
-  ].join(' ');
-
-  const res = (await env.AI.run(
-    '@cf/black-forest-labs/flux-1-schnell' as keyof AiModels,
-    { prompt: enforcedPrompt, steps: 4 }
-  )) as { image?: string };
-
-  if (!res?.image) {
-    throw new Error('Flatlay-Bild konnte nicht generiert werden');
+  // Referenzbild laden (Originalfoto oder Shop-Bild)
+  let refBlob: Blob | null = null;
+  try {
+    if (payload.imageDataUrl?.startsWith('data:')) {
+      const m = /^data:([^;]+);base64,(.+)$/s.exec(payload.imageDataUrl);
+      if (m) {
+        const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+        refBlob = new Blob([bin], { type: m[1] });
+      }
+    } else if (payload.imageUrl && /^https?:\/\//.test(payload.imageUrl)) {
+      const r = await fetch(payload.imageUrl, { headers: { 'User-Agent': 'Leora-Worker/1.0' } });
+      if (r.ok) refBlob = await r.blob();
+    }
+  } catch {
+    refBlob = null;
   }
 
-  return {
-    imageDataUrl: `data:image/jpeg;base64,${res.image}`,
-    provider: 'cf-flux-1-schnell',
-  };
+  if (refBlob) {
+    const target = payload.itemName ? `the "${payload.itemName}"` : 'the garment';
+    const prompt = [
+      `Professional e-commerce flat-lay product photo of ${target} from the reference image.`,
+      'Reproduce EXACTLY this real item: identical colour, material, texture, pattern, cut, proportions, hardware and details as in the reference photo. Do not redesign, recolour or invent anything.',
+      `Item description: ${desc}.`,
+      'Show only this one item (ignore the person, other clothing, room and background of the reference), neatly laid flat and centered, top-down view, generous white margin.',
+      'Pure solid #FFFFFF white background, even diffused studio light, no shadows, no mannequin, no body, no hands, no hanger, no text, no watermark.',
+    ].join(' ');
+    const form = new FormData();
+    form.append('prompt', prompt);
+    form.append('input_image_0', refBlob, 'reference.jpg');
+    form.append('width', '768');
+    form.append('height', '768');
+    const fr = new Response(form);
+    const res = (await env.AI.run(
+      '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
+      {
+        multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' },
+      } as never
+    )) as { image?: string };
+    if (!res?.image) throw new Error('Flatlay-Bild konnte nicht generiert werden');
+    return { imageDataUrl: `data:image/jpeg;base64,${res.image}`, provider: 'cf-flux-2-klein-9b-ref' };
+  }
+
+  // Ohne Referenzbild: Text-only (nur Fallback)
+  const enforcedPrompt = [
+    'Studio e-commerce flat-lay product photography, top-down view, single isolated fashion item neatly arranged flat and centered with generous white margin:',
+    desc,
+    'Pure solid #FFFFFF white background, even diffused studio lighting, zero shadows, no mannequin, no human body, no hands, no hanger, no text, no watermark, crisp sharp edges.',
+  ].join(' ');
+  const form = new FormData();
+  form.append('prompt', enforcedPrompt);
+  form.append('width', '768');
+  form.append('height', '768');
+  const fr = new Response(form);
+  const res = (await env.AI.run(
+    '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
+    { multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' } } as never
+  )) as { image?: string };
+  if (!res?.image) throw new Error('Flatlay-Bild konnte nicht generiert werden');
+  return { imageDataUrl: `data:image/jpeg;base64,${res.image}`, provider: 'cf-flux-2-klein-9b' };
 }
 
 /**

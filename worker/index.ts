@@ -32,7 +32,7 @@ app.get('/api/health', (c) =>
     app: c.env.APP_NAME || 'Leora',
     aiPrimary: 'NVIDIA NIM (nemotron-3.5-super-vl-120b)',
     aiFallback: 'Groq (gpt-oss-120b / qwen3.8-27b)',
-    flatlayEngine: 'Cloudflare Workers AI (flux-1-schnell)',
+    flatlayEngine: 'Cloudflare Workers AI (flux-2-klein-9b, Referenzbild)',
   })
 );
 
@@ -173,9 +173,19 @@ app.post('/api/ai/wardrobe-analyze', async (c) => {
  */
 app.post('/api/ai/flatlay', async (c) => {
   try {
-    const { flatlayPrompt } = (await c.req.json()) as { flatlayPrompt?: string };
-    if (!flatlayPrompt) return c.json({ error: 'flatlayPrompt fehlt' }, 400);
-    const result = await generateGarmentFlatlay(c.env, flatlayPrompt);
+    const body = (await c.req.json()) as {
+      flatlayPrompt?: string;
+      imageDataUrl?: string;
+      imageUrl?: string;
+      itemName?: string;
+    };
+    if (!body.flatlayPrompt) return c.json({ error: 'flatlayPrompt fehlt' }, 400);
+    const result = await generateGarmentFlatlay(c.env, {
+      flatlayPrompt: body.flatlayPrompt,
+      imageDataUrl: body.imageDataUrl,
+      imageUrl: body.imageUrl,
+      itemName: body.itemName,
+    });
     return c.json(result);
   } catch (err) {
     return c.json({ error: String(err) }, 503);
