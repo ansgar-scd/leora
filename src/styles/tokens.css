@@ -1,0 +1,55 @@
+/* ==========================================================================
+   Atelier Wardrobe — Signature Burgundy & Gold Design Tokens
+   Zentrale, WCAG-AA-geprüfte Farb-, Typografie- & Layout-Quelle
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --bg-burgundy: #3A0B14;           /* App-Hintergrund, Nav-Bar & Tab-Bar */
+  --bg-burgundy-deep: #29070D;      /* Subtile Tiefen-Ebene */
+  --bg-satin: #4E1420;              /* Erhöhte dunkle Karten, inaktive Pills, Chat-Blasen */
+  --bg-satin-hover: #5B1927;        /* Interaktionszustand auf Satin */
+  --bg-cream: #FAF6EE;              /* Lookbook- & Produkt-Canvas (Kleidung, Schmuck, Parfums, Outfits) */
+  --bg-cream-muted: #F2EBD9;        /* Dezente Akzentfläche auf Creme (z. B. Notiz-Box) */
+
+  /* Hairlines & Borders */
+  --border-gold-hairline: rgba(212, 175, 55, 0.35);
+  --border-gold-strong: #D4AF37;
+  --border-cream-subtle: rgba(43, 8, 15, 0.10);
+
+  /* Accent */
+  --accent-gold: #D4AF37;           /* Champagner-Gold: aktive Tab-Icons, aktive Pills, Primär-Buttons */
+  --accent-gold-pressed: #C19C2B;
+  --text-on-gold: #22060B;          /* Button-Schrift auf Gold (hoher WCAG-AA/AAA Kontrast) */
+
+  /* Typography Colors on Dark (#3A0B14 / #4E1420) */
+  --text-on-dark-primary: #FAF6EE;
+  --text-on-dark-secondary: #D9C2C7;
+
+  /* Typography Colors on Cream (#FAF6EE) — NIEMALS helles Gold auf Creme! */
+  --text-on-cream-primary: #2B080F;
+  --text-on-cream-secondary: #5E3F45;
+  --text-on-cream-bronze: #6E4F0E;  /* Dunkles Bronze für Akzent-Text auf Creme (WCAG-AA) */
+
+  /* Semantic States */
+  --state-success-bg: #3A0B14;
+  --state-success-text: #FAF6EE;
+  --state-laundry-bg: rgba(217, 194, 199, 0.18);
+  --state-danger: #E07A88;
+
+  /* Typography Families */
+  --font-display: ui-serif, "New York", Georgia, "Times New Roman", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+
+  /* Radii & Shadows (ruhig, kein Glow!) */
+  --radius-card: 22px;
+  --radius-tile: 16px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 8px 24px rgba(18, 2, 5, 0.28);
+  --shadow-cream: 0 4px 16px rgba(43, 8, 15, 0.08);
+
+  /* Safe Areas & Layout */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-bar-height: 64px;
+}
