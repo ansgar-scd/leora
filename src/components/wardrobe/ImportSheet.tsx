@@ -10,19 +10,34 @@ import {
   AlertTriangle,
   Plus,
   Search,
+  Loader2,
 } from 'lucide-react';
 import {
   compressToWebP,
-  cropImageByBBox,
   fileToDataUrl,
-  removeBackgroundSequentially,
-  type NormalizedBBox,
+  stripFlatlayBackground,
 } from '../../services/imagePipeline';
-import { detectItemsInPhoto, importShopUrlMetadata } from '../../services/api';
+import {
+  analyzeWardrobePhotoAI,
+  generateGarmentFlatlayAI,
+  importShopUrlMetadata,
+  requestItemEnrichAI,
+  requestPerfumeEnrichAI,
+  type DetectedWardrobeItemDTO,
+} from '../../services/api';
 import { PERFUME_CATALOG_DATABASE } from '../../db/seed';
 import { STUDIO_ART } from '../../data/studioArt';
 import { useAppStore } from '../../store/useAppStore';
-import type { ClothingCategory, PerfumeItem, WardrobeItem } from '../../types/wardrobe';
+import type {
+  ClothingCategory,
+  CutTag,
+  JewelryCategory,
+  MetalStyle,
+  Occasion,
+  PerfumeItem,
+  Season,
+  WardrobeItem,
+} from '../../types/wardrobe';
 
 interface ImportSheetProps {
   open: boolean;
@@ -35,17 +50,21 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
   onClose,
   defaultMode = 'menu',
 }) => {
-  const { addWardrobeItem, addPerfume, setFloatingTask, showToast } = useAppStore();
+  const { addWardrobeItem, addPerfume, profile, setFloatingTask, showToast } = useAppStore();
   const [mode, setMode] = useState<'menu' | 'scan' | 'camera' | 'link' | 'perfume'>(defaultMode);
 
-  // Smart Scan State
+  // KI Foto-Scan State (ohne manuelles Ausschneiden!)
   const [scanPreview, setScanPreview] = useState<string | null>(null);
-  const [boxes, setBoxes] = useState<NormalizedBBox[]>([]);
-  const [selectedBoxIdx, setSelectedBoxIdx] = useState(0);
+  const [detectedItems, setDetectedItems] = useState<DetectedWardrobeItemDTO[]>([]);
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [scanBusy, setScanBusy] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [savingFlatlays, setSavingFlatlays] = useState(false);
 
-  // Camera Burst State
-  const [burstCount, setBurstCount] = useState(0);
+  // KI Serien-Kamera State
+  const [burstSavedCount, setBurstSavedCount] = useState(0);
+  const [burstBusy, setBurstBusy] = useState(false);
+  const [burstError, setBurstError] = useState<string | null>(null);
 
   // Shop-Link State
   const [shopUrl, setShopUrl] = useState('');
@@ -62,6 +81,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
 
   // Perfume Search State
   const [perfumeQuery, setPerfumeQuery] = useState('');
+  const [perfumeBusy, setPerfumeBusy] = useState(false);
 
   const scanInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -71,8 +91,10 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
       setMode(defaultMode);
       setLinkResult(null);
       setScanPreview(null);
-      setBoxes([]);
-      // Prüft Zwischenablage auf kopierte Shop-Links
+      setDetectedItems([]);
+      setSelectedIndices(new Set());
+      setScanError(null);
+      setBurstError(null);
       if (navigator.clipboard?.readText) {
         navigator.clipboard
           .readText()
@@ -86,134 +108,181 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
     }
   }, [open, defaultMode]);
 
+  const buildWardrobeItemFromDetected = (
+    det: DetectedWardrobeItemDTO,
+    flatlayDataUrl: string,
+    originalImage: string,
+    idx: number
+  ): WardrobeItem => ({
+    id: `item-ai-${Date.now()}-${idx}`,
+    section: det.section,
+    category: det.category as ClothingCategory | JewelryCategory,
+    name: det.name,
+    brand: det.brand || 'KI erkannt',
+    size: det.category === 'Schuhe' ? profile.shoeSizeRange : profile.clothingSize || 'S',
+    colorName: det.colorName,
+    colorSwatch: det.colorSwatch,
+    metalStyle: det.metalStyle as MetalStyle | undefined,
+    cutTags: det.cutTags as CutTag[],
+    material: det.material,
+    seasons: det.seasons as Season[],
+    occasions: det.occasions as Occasion[],
+    status: 'available',
+    studioImage: flatlayDataUrl,
+    originalImage,
+    wearCount: 0,
+    createdAt: new Date().toISOString().slice(0, 10),
+  });
+
   const handleScanFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setScanBusy(true);
-    setFloatingTask({ id: 'scan-detect', label: 'Foto wird analysiert…', progress: 25 });
+    setScanError(null);
+    setDetectedItems([]);
+    setSelectedIndices(new Set());
+    setFloatingTask({ id: 'scan-detect', label: 'KI erkennt alle Teile auf dem Foto…', progress: 35 });
+
     try {
       const compressed = await compressToWebP(file);
       const dataUrl = await fileToDataUrl(compressed);
       setScanPreview(dataUrl);
-      const detected = await detectItemsInPhoto(dataUrl);
-      setBoxes(detected);
-      setSelectedBoxIdx(0);
+
+      const { items } = await analyzeWardrobePhotoAI(dataUrl);
+      if (items.length === 0) {
+        setScanError(
+          'Die KI hat auf diesem Foto kein eindeutiges Kleidungsstück erkannt. Bitte wähle ein klareres Foto.'
+        );
+      } else {
+        setDetectedItems(items);
+        setSelectedIndices(new Set(items.map((_, idx) => idx)));
+      }
+    } catch (err) {
+      setScanError(
+        err instanceof Error
+          ? err.message
+          : 'KI-Fotoanalyse aktuell nicht erreichbar. Bitte kurz erneut versuchen.'
+      );
     } finally {
       setScanBusy(false);
       setFloatingTask(null);
+      e.target.value = '';
     }
   };
 
-  const adjustBox = (field: 'left' | 'top' | 'right' | 'bottom', delta: number) => {
-    setBoxes((prev) =>
-      prev.map((b, idx) => {
-        if (idx !== selectedBoxIdx) return b;
-        const val = Math.max(0, Math.min(1000, b[field] + delta));
-        return { ...b, [field]: val };
-      })
-    );
+  const toggleDetectedIndex = (idx: number) => {
+    setSelectedIndices((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
   };
 
-  const handleImportDetectedBoxes = async () => {
-    if (!scanPreview || boxes.length === 0) return;
-    setScanBusy(true);
-    try {
-      for (let i = 0; i < boxes.length; i++) {
-        const box = boxes[i];
-        setFloatingTask({
-          id: `crop-${i}`,
-          label: `Schneide Teil ${i + 1}/${boxes.length} frei…`,
-          progress: Math.round(((i + 0.3) / boxes.length) * 100),
-        });
-        const croppedBlob = await cropImageByBBox(scanPreview, box);
-        const { studioDataUrl, colorName, colorSwatch } = await removeBackgroundSequentially(
-          croppedBlob,
-          (pct) =>
-            setFloatingTask({
-              id: `crop-${i}`,
-              label: `Teil ${i + 1}/${boxes.length} wird freigestellt…`,
-              progress: Math.round(((i + pct / 100) / boxes.length) * 100),
-            })
-        );
+  const handleSaveDetectedAsFlatlays = async () => {
+    if (!scanPreview || selectedIndices.size === 0) return;
+    const chosen = detectedItems.filter((_, idx) => selectedIndices.has(idx));
+    setSavingFlatlays(true);
+    setScanError(null);
 
-        const newItem: WardrobeItem = {
-          id: `item-scan-${Date.now()}-${i}`,
-          section: 'clothing',
-          category: (box.category as ClothingCategory) || 'Oberteile',
-          name: box.label || 'Gescanntes Teil',
-          brand: 'Neu gescannt',
-          size: 'S',
-          colorName,
-          colorSwatch,
-          cutTags: ['Tailliert'],
-          material: 'Automatisch erkannt',
-          seasons: ['Herbst', 'Winter', 'Frühling'],
-          occasions: ['Alltag', 'Date Night'],
-          status: 'available',
-          studioImage: studioDataUrl,
-          originalImage: scanPreview,
-          wearCount: 0,
-          createdAt: new Date().toISOString().slice(0, 10),
-        };
+    try {
+      for (let i = 0; i < chosen.length; i++) {
+        const det = chosen[i];
+        setFloatingTask({
+          id: `flatlay-${i}`,
+          label: `KI-Flatlay ${i + 1}/${chosen.length}: ${det.name}…`,
+          progress: Math.round(((i + 0.35) / chosen.length) * 100),
+        });
+
+        const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt);
+        setFloatingTask({
+          id: `flatlay-${i}`,
+          label: `Hintergrund wird entfernt (${i + 1}/${chosen.length})…`,
+          progress: Math.round(((i + 0.8) / chosen.length) * 100),
+        });
+        const transparentFlatlay = await stripFlatlayBackground(rawFlatlay);
+
+        const newItem = buildWardrobeItemFromDetected(det, transparentFlatlay, scanPreview, i);
         await addWardrobeItem(newItem);
       }
 
       setFloatingTask({
         id: 'scan-done',
-        label: `${boxes.length} Teile im Schrank gespeichert ✓`,
+        label: `${chosen.length} KI-Flatlay(s) gespeichert ✓`,
         tone: 'success',
       });
-      setTimeout(() => setFloatingTask(null), 2400);
+      setTimeout(() => setFloatingTask(null), 2600);
+      showToast(`${chosen.length} Teil(e) als Studio-Flatlay gespeichert ✓`);
       onClose();
+    } catch (err) {
+      setFloatingTask(null);
+      setScanError(
+        err instanceof Error
+          ? err.message
+          : 'Flatlay-Erstellung fehlgeschlagen. Bitte erneut versuchen.'
+      );
     } finally {
-      setScanBusy(false);
+      setSavingFlatlays(false);
     }
   };
 
   const handleCameraBurst = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+    setBurstBusy(true);
+    setBurstError(null);
 
-    for (let i = 0; i < files.length; i++) {
-      setFloatingTask({
-        id: `burst-${i}`,
-        label: `Importiere ${i + 1}/${files.length}…`,
-        progress: Math.round(((i + 0.5) / files.length) * 100),
-      });
-      const compressed = await compressToWebP(files[i]);
-      const originalDataUrl = await fileToDataUrl(compressed);
-      const { studioDataUrl, colorName, colorSwatch } =
-        await removeBackgroundSequentially(compressed);
+    let totalAdded = 0;
 
-      await addWardrobeItem({
-        id: `item-cam-${Date.now()}-${i}`,
-        section: 'clothing',
-        category: 'Oberteile',
-        name: `Foto-Teil #${burstCount + i + 1}`,
-        brand: 'Eigenes Foto',
-        size: 'S',
-        colorName,
-        colorSwatch,
-        cutTags: [],
-        material: 'Aus Kamera-Scan',
-        seasons: ['Frühling', 'Herbst', 'Winter'],
-        occasions: ['Alltag'],
-        status: 'available',
-        studioImage: studioDataUrl,
-        originalImage: originalDataUrl,
-        wearCount: 0,
-        createdAt: new Date().toISOString().slice(0, 10),
-      });
+    try {
+      for (let fIdx = 0; fIdx < files.length; fIdx++) {
+        setFloatingTask({
+          id: `burst-analyze-${fIdx}`,
+          label: `Foto ${fIdx + 1}/${files.length}: KI erkennt Teile…`,
+          progress: Math.round(((fIdx + 0.2) / files.length) * 100),
+        });
+
+        const compressed = await compressToWebP(files[fIdx]);
+        const originalDataUrl = await fileToDataUrl(compressed);
+        const { items: detected } = await analyzeWardrobePhotoAI(originalDataUrl);
+
+        for (let i = 0; i < detected.length; i++) {
+          const det = detected[i];
+          setFloatingTask({
+            id: `burst-flatlay-${fIdx}-${i}`,
+            label: `Flatlay ${i + 1}/${detected.length}: ${det.name}…`,
+            progress: Math.round(((fIdx + (i + 0.7) / Math.max(1, detected.length)) / files.length) * 100),
+          });
+          const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(det.flatlayPrompt);
+          const transparentFlatlay = await stripFlatlayBackground(rawFlatlay);
+          const newItem = buildWardrobeItemFromDetected(det, transparentFlatlay, originalDataUrl, totalAdded);
+          await addWardrobeItem(newItem);
+          totalAdded++;
+        }
+      }
+
+      if (totalAdded === 0) {
+        setBurstError('Die KI konnte auf den Fotos keine eindeutigen Kleidungsstücke erkennen.');
+        setFloatingTask(null);
+      } else {
+        setBurstSavedCount((c) => c + totalAdded);
+        setFloatingTask({
+          id: 'burst-done',
+          label: `${totalAdded} KI-Flatlay(s) direkt gespeichert ✓`,
+          tone: 'success',
+        });
+        setTimeout(() => setFloatingTask(null), 2600);
+        showToast(`${totalAdded} Teil(e) erkannt & als Flatlay gespeichert ✓`);
+      }
+    } catch (err) {
+      setFloatingTask(null);
+      setBurstError(
+        err instanceof Error ? err.message : 'KI-Fotoanalyse fehlgeschlagen. Bitte erneut versuchen.'
+      );
+    } finally {
+      setBurstBusy(false);
+      e.target.value = '';
     }
-
-    setBurstCount((c) => c + files.length);
-    setFloatingTask({
-      id: 'burst-done',
-      label: `${files.length} Foto(s) direkt gespeichert ✓`,
-      tone: 'success',
-    });
-    setTimeout(() => setFloatingTask(null), 2200);
-    e.target.value = '';
   };
 
   const handleShopLinkFetch = async (urlToFetch?: string) => {
@@ -221,32 +290,59 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
     if (!target) return;
     setLinkBusy(true);
     setLinkResult(null);
-    const res = await importShopUrlMetadata(target);
-    setLinkResult(res);
-    setLinkBusy(false);
 
-    if (res.ok) {
-      await addWardrobeItem({
-        id: `item-link-${Date.now()}`,
-        section: 'clothing',
-        category: 'Oberteile',
-        name: res.title || 'Shop-Import',
-        brand: res.brand || 'Online-Shop',
-        size: 'S',
-        colorName: 'Schwarz',
-        colorSwatch: '#1A181B',
-        cutTags: ['Tailliert'],
-        material: 'Shop-Import',
-        seasons: ['Frühling', 'Herbst', 'Winter'],
-        occasions: ['Alltag', 'Date Night'],
-        status: 'available',
-        studioImage: res.image || STUDIO_ART.topBlackOffShoulder,
-        sourceUrl: target,
-        wearCount: 0,
-        createdAt: new Date().toISOString().slice(0, 10),
+    try {
+      const res = await importShopUrlMetadata(target);
+      setLinkResult(res);
+
+      if (res.ok) {
+        setFloatingTask({ id: 'link-enrich', label: 'KI klassifiziert & erstellt Flatlay…', progress: 45 });
+        const enriched = await requestItemEnrichAI({
+          title: res.title || 'Shop-Artikel',
+          brand: res.brand || 'Online-Shop',
+          url: target,
+        });
+
+        let studioImage = res.image || '';
+        try {
+          const { imageDataUrl: rawFlatlay } = await generateGarmentFlatlayAI(enriched.flatlayPrompt);
+          studioImage = await stripFlatlayBackground(rawFlatlay);
+        } catch {
+          // Falls Flatlay-Gen kurz nicht erreichbar ist, echtes OpenGraph-Bild nutzen
+        }
+
+        await addWardrobeItem({
+          id: `item-link-${Date.now()}`,
+          section: enriched.section,
+          category: enriched.category as ClothingCategory | JewelryCategory,
+          name: enriched.name,
+          brand: res.brand || 'Online-Shop',
+          size: profile.clothingSize || 'S',
+          colorName: enriched.colorName,
+          colorSwatch: enriched.colorSwatch,
+          cutTags: enriched.cutTags as CutTag[],
+          material: enriched.material,
+          seasons: enriched.seasons as Season[],
+          occasions: enriched.occasions as Occasion[],
+          status: 'available',
+          studioImage: studioImage || STUDIO_ART.topBlackOffShoulder,
+          originalImage: res.image,
+          sourceUrl: target,
+          wearCount: 0,
+          createdAt: new Date().toISOString().slice(0, 10),
+        });
+        setFloatingTask(null);
+        showToast(`${enriched.name} als Flatlay importiert ✓`);
+        onClose();
+      }
+    } catch (err) {
+      setFloatingTask(null);
+      setLinkResult({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Shop-Import fehlgeschlagen.',
       });
-      showToast('Teil über Link importiert ✓');
-      onClose();
+    } finally {
+      setLinkBusy(false);
     }
   };
 
@@ -267,25 +363,38 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
   };
 
   const handleAddCustomPerfume = async () => {
-    const name = perfumeQuery.trim();
-    if (!name) return;
-    await addPerfume({
-      id: `perfume-custom-${Date.now()}`,
-      name,
-      brand: 'Eigener Duft',
-      owned: true,
-      family: 'Warm-Floral · Individuell',
-      intensity: 'Mittel',
-      topNotes: ['Bergamotte'],
-      heartNotes: ['Weiße Blüten'],
-      baseNotes: ['Vanille', 'Moschus'],
-      seasons: ['Frühling', 'Herbst', 'Winter'],
-      occasions: ['Alltag', 'Date Night'],
-      image: STUDIO_ART.perfumeMaison,
-      description: 'Direkt für deinen Schrank gespeichert.',
-    });
-    showToast(`${name} zu deinen Parfums hinzugefügt ✓`);
-    onClose();
+    const query = perfumeQuery.trim();
+    if (!query || perfumeBusy) return;
+    setPerfumeBusy(true);
+    setFloatingTask({ id: 'perfume-ai', label: 'KI analysiert Duftnoten…', progress: 50 });
+
+    try {
+      const enriched = await requestPerfumeEnrichAI(query);
+      await addPerfume({
+        id: `perfume-ai-${Date.now()}`,
+        name: enriched.name,
+        brand: enriched.brand,
+        owned: true,
+        family: enriched.family,
+        intensity: enriched.intensity,
+        topNotes: enriched.topNotes,
+        heartNotes: enriched.heartNotes,
+        baseNotes: enriched.baseNotes,
+        seasons: enriched.seasons as Season[],
+        occasions: enriched.occasions as Occasion[],
+        image: STUDIO_ART.perfumeMaison,
+        description: enriched.description,
+      });
+      showToast(`${enriched.brand} ${enriched.name} mit KI-Duftprofil gespeichert ✓`);
+      onClose();
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'KI-Duftanalyse aktuell nicht erreichbar.'
+      );
+    } finally {
+      setPerfumeBusy(false);
+      setFloatingTask(null);
+    }
   };
 
   return (
@@ -308,17 +417,17 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                 {mode === 'menu'
                   ? 'Neues Teil hinzufügen'
                   : mode === 'scan'
-                    ? 'Foto-Scan'
+                    ? 'KI-Foto-Scan'
                     : mode === 'camera'
-                      ? 'Serien-Kamera'
+                      ? 'KI-Serien-Kamera'
                       : mode === 'link'
                         ? 'Über Shop-Link'
                         : 'Parfum hinzufügen'}
               </Drawer.Title>
               <Drawer.Description className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
                 {mode === 'menu'
-                  ? 'Such dir aus, wie es am schnellsten geht'
-                  : 'Privat auf deinem Gerät freigestellt · Kostenlos'}
+                  ? 'Kein Ausschneiden nötig — KI erkennt jedes Teil als perfektes Flatlay'
+                  : 'Reine KI-Erkennung · Freigestelltes Studio-Flatlay ohne Hintergrund'}
               </Drawer.Description>
             </div>
             <button
@@ -360,26 +469,26 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   {
                     id: 'scan' as const,
                     Icon: Scan,
-                    title: 'Foto-Scan (Selfies & Screenshots)',
-                    desc: 'Erkennt mehrere Teile auf einem Bild und schneidet sie sauber frei.',
+                    title: 'KI-Foto-Scan (Selfies, Outfits & Schrank)',
+                    desc: 'Erkennt automatisch alle sichtbaren Teile auf einem Bild (egal wie viele) und erstellt perfekte Flatlays ohne Hintergrund.',
                   },
                   {
                     id: 'camera' as const,
                     Icon: Camera,
-                    title: 'Serien-Kamera',
-                    desc: 'Mehrere Teile direkt hintereinander fotografieren — ganz ohne Zwischenklicks.',
+                    title: 'KI-Serien-Kamera',
+                    desc: 'Einfach drauflos fotografieren — ohne Ausschneiden erkennt die KI alle Teile und speichert sie direkt als Studio-Flatlay.',
                   },
                   {
                     id: 'link' as const,
                     Icon: Link2,
                     title: 'Über Shop-Link',
-                    desc: 'Link von Zara, Mango, Zalando oder Douglas einfügen und Originalbild übernehmen.',
+                    desc: 'Link einfügen — KI klassifiziert Farbe, Schnitt & Material und erstellt das Flatlay.',
                   },
                   {
                     id: 'perfume' as const,
                     Icon: Sparkles,
                     title: 'Parfum suchen',
-                    desc: 'Einfach Namen eintippen — Flakon und Duftnoten kommen automatisch dazu.',
+                    desc: 'Namen eintippen — KI ergänzt echte Duftnoten, Intensität & passende Anlässe.',
                   },
                 ].map((opt) => (
                   <button
@@ -407,7 +516,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
               </>
             )}
 
-            {/* 1. Foto-Scan mit editierbarem Crop-Rahmen */}
+            {/* 1. KI-Foto-Scan (OHNE manuelles Ausschneiden!) */}
             {mode === 'scan' && (
               <div className="space-y-3">
                 <input
@@ -431,100 +540,120 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                     <Scan className="w-8 h-8" style={{ color: 'var(--accent-gold)' }} />
                     <p className="text-[14px] font-semibold">Foto oder Screenshot auswählen</p>
                     <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                      Mehrere Teile werden automatisch erkannt und sauber freigestellt
+                      Egal ob 1 Teil oder ein ganzes Outfit: Die KI erkennt alles automatisch und erstellt perfekte Flatlays ohne Hintergrund.
                     </p>
                   </button>
                 ) : (
                   <>
                     <div className="relative rounded-2xl overflow-hidden bg-black/30">
-                      <img src={scanPreview} alt="Scan Vorschau" className="w-full max-h-[300px] object-contain mx-auto" />
-                      {boxes.map((b, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setSelectedBoxIdx(idx)}
-                          className="absolute transition-all"
-                          style={{
-                            left: `${b.left / 10}%`,
-                            top: `${b.top / 10}%`,
-                            width: `${(b.right - b.left) / 10}%`,
-                            height: `${(b.bottom - b.top) / 10}%`,
-                            border:
-                              idx === selectedBoxIdx
-                                ? '2px solid #D4AF37'
-                                : '1.5px dashed rgba(250, 246, 238, 0.7)',
-                            backgroundColor:
-                              idx === selectedBoxIdx ? 'rgba(212, 175, 55, 0.14)' : 'transparent',
-                          }}
-                        >
-                          <span
-                            className="absolute -top-5 left-0 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap"
-                            style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-on-gold)' }}
-                          >
-                            {b.label}
-                          </span>
-                        </button>
-                      ))}
+                      <img
+                        src={scanPreview}
+                        alt="Analysiertes Foto"
+                        className="w-full max-h-[210px] object-contain mx-auto"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => scanInputRef.current?.click()}
+                        className="absolute top-2 right-2 px-3 py-1 rounded-full text-[11px] font-semibold"
+                        style={{
+                          backgroundColor: 'rgba(58, 11, 20, 0.88)',
+                          color: 'var(--text-on-dark-primary)',
+                        }}
+                      >
+                        Anderes Foto
+                      </button>
                     </div>
 
-                    {boxes[selectedBoxIdx] && (
-                      <div className="surface-satin rounded-2xl p-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[12px] font-semibold">
-                            Ausschnitt anpassen: {boxes[selectedBoxIdx].label}
-                          </span>
-                          <span className="text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                            {boxes.length} Teile erkannt
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1.5 text-[11px]">
-                          <button
-                            type="button"
-                            onClick={() => adjustBox('top', -30)}
-                            className="py-1.5 rounded-lg bg-[#3A0B14]"
-                          >
-                            Hoch ↑
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => adjustBox('bottom', 30)}
-                            className="py-1.5 rounded-lg bg-[#3A0B14]"
-                          >
-                            Runter ↓
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => adjustBox('left', -30)}
-                            className="py-1.5 rounded-lg bg-[#3A0B14]"
-                          >
-                            Links ←
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => adjustBox('right', 30)}
-                            className="py-1.5 rounded-lg bg-[#3A0B14]"
-                          >
-                            Rechts →
-                          </button>
-                        </div>
+                    {scanBusy && (
+                      <div className="surface-satin rounded-2xl p-4 flex items-center gap-3 text-[13px]">
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: 'var(--accent-gold)' }} />
+                        <span>KI erkennt alle Kleidungsstücke, Schuhe & Accessoires auf deinem Foto…</span>
                       </div>
                     )}
 
-                    <button
-                      type="button"
-                      disabled={scanBusy}
-                      onClick={handleImportDetectedBoxes}
-                      className="btn-gold w-full py-3.5 rounded-full text-[14px] flex items-center justify-center gap-2 disabled:opacity-60"
-                    >
-                      <Check className="w-4 h-4" />
-                      {scanBusy ? 'Wird freigestellt…' : `${boxes.length} Teile speichern`}
-                    </button>
+                    {scanError && (
+                      <div className="surface-satin rounded-2xl p-3.5 flex items-start gap-2 text-[12px]">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-gold)' }} />
+                        <span>{scanError}</span>
+                      </div>
+                    )}
+
+                    {detectedItems.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent-gold)' }}>
+                            {detectedItems.length} Teil(e) von KI erkannt
+                          </span>
+                          <span className="text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
+                            Tippen zum Ab-/Auswählen
+                          </span>
+                        </div>
+
+                        {detectedItems.map((det, idx) => {
+                          const active = selectedIndices.has(idx);
+                          return (
+                            <button
+                              key={`${det.name}-${idx}`}
+                              type="button"
+                              onClick={() => toggleDetectedIndex(idx)}
+                              className="tap-scale w-full rounded-2xl p-3 flex items-center gap-3 text-left transition-all"
+                              style={{
+                                backgroundColor: 'var(--bg-satin)',
+                                border: active
+                                  ? '1.5px solid var(--accent-gold)'
+                                  : '1px solid var(--border-gold-hairline)',
+                                opacity: active ? 1 : 0.55,
+                              }}
+                            >
+                              <span
+                                className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                                style={{
+                                  backgroundColor: active ? 'var(--accent-gold)' : '#3A0B14',
+                                  color: 'var(--text-on-gold)',
+                                }}
+                              >
+                                {active && <Check className="w-3.5 h-3.5" />}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-[13px] font-semibold truncate">{det.name}</p>
+                                <p className="text-[11px] truncate" style={{ color: 'var(--text-on-dark-secondary)' }}>
+                                  {det.category} · {det.material} · {det.colorName}
+                                </p>
+                              </div>
+                              <span
+                                className="w-4 h-4 rounded-full shrink-0 border border-white/25"
+                                style={{ backgroundColor: det.colorSwatch }}
+                              />
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          disabled={savingFlatlays || selectedIndices.size === 0}
+                          onClick={handleSaveDetectedAsFlatlays}
+                          className="btn-gold w-full py-3.5 rounded-full text-[14px] flex items-center justify-center gap-2 disabled:opacity-55"
+                        >
+                          {savingFlatlays ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              KI erstellt Flatlays ohne Hintergrund…
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="w-4 h-4" />
+                              {selectedIndices.size} Teil(e) als Studio-Flatlay speichern
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
             )}
 
-            {/* 2. Serien-Kamera */}
+            {/* 2. KI-Serien-Kamera (ohne manuelles Ausschneiden, Multi-Item je Foto) */}
             {mode === 'camera' && (
               <div className="space-y-3 text-center">
                 <input
@@ -538,22 +667,32 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                 />
                 <div className="surface-satin rounded-2xl p-6 space-y-3">
                   <Camera className="w-10 h-10 mx-auto" style={{ color: 'var(--accent-gold)' }} />
-                  <p className="text-[14px] font-semibold">Mehrere Teile am Stück</p>
+                  <p className="text-[14px] font-semibold">Schnelle KI-Kleiderschrank-Fotos</p>
                   <p className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                    Fotografiere einfach drauflos — Leora optimiert jedes Bild im Hintergrund und stellt es sauber frei.
+                    Kein Zuschneiden nötig: Fotografiere einzelne Teile oder gleich mehrere auf einmal — die KI erkennt jedes Stück einzeln und speichert es als freigestelltes Studio-Flatlay ohne Hintergrund.
                   </p>
-                  {burstCount > 0 && (
-                    <p className="text-[12px] font-semibold" style={{ color: 'var(--accent-gold)' }}>
-                      Gerade aufgenommen: {burstCount} Teil(e) ✓
+                  {burstBusy && (
+                    <p className="text-[12px] inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--accent-gold)' }}>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      KI analysiert & erstellt Studio-Flatlays…
                     </p>
+                  )}
+                  {burstSavedCount > 0 && !burstBusy && (
+                    <p className="text-[12px] font-semibold" style={{ color: 'var(--accent-gold)' }}>
+                      Gerade als Flatlay gespeichert: {burstSavedCount} Teil(e) ✓
+                    </p>
+                  )}
+                  {burstError && (
+                    <p className="text-[12px] text-[#F2B8B5]">{burstError}</p>
                   )}
                 </div>
                 <button
                   type="button"
+                  disabled={burstBusy}
                   onClick={() => cameraInputRef.current?.click()}
-                  className="btn-gold w-full py-3.5 rounded-full text-[14px]"
+                  className="btn-gold w-full py-3.5 rounded-full text-[14px] disabled:opacity-55"
                 >
-                  Kamera öffnen
+                  {burstBusy ? 'Wird verarbeitet…' : 'Kamera öffnen'}
                 </button>
               </div>
             )}
@@ -574,7 +713,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   onClick={() => handleShopLinkFetch()}
                   className="btn-gold w-full py-3.5 rounded-full text-[14px] disabled:opacity-50"
                 >
-                  {linkBusy ? 'Wird geladen…' : 'Teil importieren'}
+                  {linkBusy ? 'KI analysiert & erstellt Flatlay…' : 'Teil importieren'}
                 </button>
 
                 {linkResult && !linkResult.ok && (
@@ -591,7 +730,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                         onClick={() => setMode('scan')}
                         className="btn-gold w-full py-2.5 rounded-full text-[13px]"
                       >
-                        Zum Foto-Scan wechseln
+                        Zum KI-Foto-Scan wechseln
                       </button>
                     )}
                   </div>
@@ -641,16 +780,25 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   {perfumeQuery.trim().length > 2 && (
                     <button
                       type="button"
+                      disabled={perfumeBusy}
                       onClick={handleAddCustomPerfume}
-                      className="tap-scale w-full surface-satin rounded-2xl p-3.5 text-left flex items-center justify-between"
+                      className="tap-scale w-full surface-satin rounded-2xl p-3.5 text-left flex items-center justify-between disabled:opacity-60"
                     >
                       <div>
-                        <p className="text-[13px] font-semibold">„{perfumeQuery.trim()}“ neu anlegen</p>
+                        <p className="text-[13px] font-semibold">
+                          {perfumeBusy
+                            ? 'KI ermittelt Duftnoten…'
+                            : `„${perfumeQuery.trim()}“ per KI analysieren & speichern`}
+                        </p>
                         <p className="text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                          Direkt für deinen Schrank speichern
+                          Duftfamilie, Kopf-/Herz-/Basisnoten & Anlässe via KI
                         </p>
                       </div>
-                      <Plus className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
+                      {perfumeBusy ? (
+                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent-gold)' }} />
+                      ) : (
+                        <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-gold)' }} />
+                      )}
                     </button>
                   )}
                 </div>

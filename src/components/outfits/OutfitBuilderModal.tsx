@@ -10,9 +10,10 @@ import {
   ZoomIn,
   ZoomOut,
   Check,
+  Loader2,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { evaluateOutfitHarmony } from '../../services/color';
+import { requestBuilderFillAI, requestOutfitHarmonyAI } from '../../services/api';
 import { SegmentedControl } from '../layout/SegmentedControl';
 import type { Outfit, WardrobeItem } from '../../types/wardrobe';
 
@@ -37,6 +38,8 @@ export const OutfitBuilderModal: React.FC = () => {
     builderInitialItemId,
     closeBuilder,
     items,
+    profile,
+    weather,
     saveOutfit,
     wearOutfitToday,
     showToast,
@@ -48,6 +51,9 @@ export const OutfitBuilderModal: React.FC = () => {
   const [slotSelection, setSlotSelection] = useState<Record<string, string | null>>({});
   const [lockedSlots, setLockedSlots] = useState<Record<string, boolean>>({});
   const [canvasScales, setCanvasScales] = useState<Record<string, number>>({});
+  const [fillBusy, setFillBusy] = useState(false);
+  const [harmonyBusy, setHarmonyBusy] = useState(false);
+  const [aiHarmony, setAiHarmony] = useState<{ score: number; explanation: string } | null>(null);
 
   const availableItems = useMemo(
     () => items.filter((i) => i.status === 'available'),
@@ -85,7 +91,49 @@ export const OutfitBuilderModal: React.FC = () => {
       .filter((i): i is WardrobeItem => Boolean(i));
   }, [slotSelection, availableItems]);
 
-  const harmony = useMemo(() => evaluateOutfitHarmony(selectedItems), [selectedItems]);
+  const swatches = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of selectedItems) {
+      if (!seen.has(item.colorName)) seen.set(item.colorName, item.colorSwatch);
+    }
+    return Array.from(seen.entries())
+      .slice(0, 5)
+      .map(([name, swatch]) => ({ name, swatch }));
+  }, [selectedItems]);
+
+  // Echte KI-Harmoniebewertung (debounced) bei Änderung von Teilen oder Anlass
+  useEffect(() => {
+    if (!builderOpen || selectedItems.length === 0) {
+      setAiHarmony(null);
+      return;
+    }
+    let cancelled = false;
+    setHarmonyBusy(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await requestOutfitHarmonyAI({
+          occasion,
+          selectedItems,
+          profile,
+          weather,
+        });
+        if (!cancelled) {
+          setAiHarmony({ score: res.score, explanation: res.explanation });
+        }
+      } catch {
+        if (!cancelled) {
+          setAiHarmony(null);
+        }
+      } finally {
+        if (!cancelled) setHarmonyBusy(false);
+      }
+    }, 650);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [builderOpen, occasion, selectedItems, profile, weather]);
 
   if (!builderOpen) return null;
 
@@ -102,22 +150,48 @@ export const OutfitBuilderModal: React.FC = () => {
     setLockedSlots((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleAiFillUnlocked = () => {
-    const next = { ...slotSelection };
+  const handleAiFillUnlocked = async () => {
+    if (fillBusy) return;
+    const lockedMap: Record<string, string | null> = {};
+    const unlockedSlots: Array<{ key: string; label: string; candidateIds: string[] }> = [];
+
     for (const slot of SLOTS) {
-      if (lockedSlots[slot.key]) continue;
-      const pool = availableItems.filter((i) => slot.categories.includes(i.category));
-      if (pool.length === 0) continue;
-      // Bevorzuge Teile, die zum gewählten Anlass passen
-      const matching = pool.filter((i) =>
-        i.occasions.some((o) => o.toLowerCase() === occasion.toLowerCase())
-      );
-      const source = matching.length > 0 ? matching : pool;
-      const pick = source[Math.floor(Math.random() * source.length)];
-      next[slot.key] = pick.id;
+      if (lockedSlots[slot.key]) {
+        lockedMap[slot.key] = slotSelection[slot.key] ?? null;
+      } else {
+        const candidateIds = availableItems
+          .filter((i) => slot.categories.includes(i.category))
+          .map((i) => i.id);
+        if (candidateIds.length > 0) {
+          unlockedSlots.push({ key: slot.key, label: slot.label, candidateIds });
+        }
+      }
     }
-    setSlotSelection(next);
-    showToast('Freie Slots passend ergänzt');
+
+    if (unlockedSlots.length === 0) {
+      showToast('Alle Slots sind fixiert');
+      return;
+    }
+
+    setFillBusy(true);
+    try {
+      const res = await requestBuilderFillAI({
+        occasion,
+        lockedSlots: lockedMap,
+        unlockedSlots,
+        availableItems,
+        profile,
+        weather,
+      });
+      setSlotSelection((prev) => ({ ...prev, ...res.slotSelection }));
+      showToast(res.note || 'KI hat freie Slots passend ergänzt ✓');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'KI-Ergänzung gerade nicht erreichbar.'
+      );
+    } finally {
+      setFillBusy(false);
+    }
   };
 
   const buildOutfitObject = (): Outfit => ({
@@ -125,8 +199,8 @@ export const OutfitBuilderModal: React.FC = () => {
     title: title.trim() || 'Mein Leora-Look',
     subtitle: `${occasion} · Selbst kombiniert`,
     occasion,
-    matchScore: harmony.score,
-    stylingNote: harmony.explanation,
+    matchScore: aiHarmony?.score ?? 90,
+    stylingNote: aiHarmony?.explanation || `Individuell kombiniert für ${occasion}.`,
     itemIds: selectedItems.map((i) => i.id),
     onlineTips: [],
     isFavorite: false,
@@ -200,11 +274,16 @@ export const OutfitBuilderModal: React.FC = () => {
               </span>
               <button
                 type="button"
+                disabled={fillBusy}
                 onClick={handleAiFillUnlocked}
-                className="btn-gold px-3.5 py-1.5 rounded-full text-[12px] inline-flex items-center gap-1.5"
+                className="btn-gold px-3.5 py-1.5 rounded-full text-[12px] inline-flex items-center gap-1.5 disabled:opacity-60"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                Rest ergänzen
+                {fillBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                {fillBusy ? 'KI ergänzt…' : 'KI-Rest ergänzen'}
               </button>
             </div>
 
@@ -356,17 +435,21 @@ export const OutfitBuilderModal: React.FC = () => {
           </div>
         )}
 
-        {/* Look-Harmonie-Leiste: Echte Farbfelder OHNE Hex-Codes! */}
+        {/* Look-Harmonie-Leiste: Echte Farbfelder + KI-Bewertung OHNE Hex-Codes */}
         <div className="surface-satin rounded-2xl p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold">Look-Harmonie</span>
+            <span className="text-[12px] font-semibold">KI-Look-Harmonie</span>
             <span className="text-[12px] font-bold" style={{ color: 'var(--accent-gold)' }}>
-              {harmony.score}% Match
+              {harmonyBusy
+                ? 'KI prüft…'
+                : aiHarmony
+                  ? `${aiHarmony.score}% Match`
+                  : '—'}
             </span>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {harmony.swatches.map((sw) => (
+            {swatches.map((sw) => (
               <div
                 key={sw.name}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3A0B14]"
@@ -381,7 +464,10 @@ export const OutfitBuilderModal: React.FC = () => {
           </div>
 
           <p className="text-[12px] leading-relaxed" style={{ color: 'var(--text-on-dark-secondary)' }}>
-            {harmony.explanation}
+            {harmonyBusy
+              ? 'KI bewertet Farbharmonie, Proportionen & Anlass für genau diese Teile…'
+              : aiHarmony?.explanation ||
+                'Wähle Teile aus, um eine echte KI-Harmoniebewertung zu erhalten.'}
           </p>
         </div>
       </div>

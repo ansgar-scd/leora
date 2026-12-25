@@ -3,9 +3,19 @@ import { cors } from 'hono/cors';
 import type { Env } from './types';
 import {
   generateEmbedding,
+  generateGarmentFlatlay,
   generateMoodVisual,
+  runBuilderFill,
+  runDailyLooks,
+  runHairRecommendations,
+  runItemEnrichFromMeta,
+  runJewelryTip,
+  runMakeupRecommendations,
+  runOutfitHarmony,
+  runPerfumeEnrich,
+  runPerfumeMatch,
   runStylistReasoning,
-  runVisionMultiItemScan,
+  runWardrobeAnalyze,
   transcribeAudioGroq,
 } from './aiRouter';
 import { fetchOpenGraphMetadata, searchOnlineShops } from './shopSearch';
@@ -20,7 +30,9 @@ app.get('/api/health', (c) =>
   c.json({
     ok: true,
     app: c.env.APP_NAME || 'Leora',
-    stack: 'Cloudflare Worker + Hono + D1 + Workers AI (0 €)',
+    aiPrimary: 'NVIDIA NIM (nemotron-3.5-super-vl-120b)',
+    aiFallback: 'Groq (gpt-oss-120b / qwen3.8-27b)',
+    flatlayEngine: 'Cloudflare Workers AI (flux-1-schnell)',
   })
 );
 
@@ -42,61 +54,274 @@ app.post('/api/ai/transcribe', async (c) => {
 });
 
 /**
- * 2. KI-Stylist Chat & Reasoning (Groq -> NVIDIA NIM -> Workers AI)
- * Optional kombiniert mit Tavily/Google CSE Online-Shop-Suche.
+ * 2. Tages-Looks (Tab 1: Heute) — NVIDIA Primary -> Groq Fallback
+ */
+app.post('/api/ai/daily-looks', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      occasion: string;
+      weather: Record<string, unknown>;
+      profile: Record<string, unknown>;
+      wardrobeSample: Array<Record<string, unknown>>;
+      recentWornItemIds?: string[];
+    };
+    const result = await runDailyLooks(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 3. KI-Stylist Chat & Schnell-Wizard (NVIDIA Primary -> Groq Fallback)
+ * Optional kombiniert mit echter Tavily/Google CSE Online-Shop-Suche & Vision-Fotoanalyse.
  */
 app.post('/api/ai/stylist', async (c) => {
-  const body = (await c.req.json()) as {
-    message: string;
-    onlineSearchEnabled?: boolean;
-    shops?: string[];
-    budgetMax?: number;
-    profile: Record<string, unknown>;
-    weather: Record<string, unknown>;
-    wardrobeSample: Array<Record<string, unknown>>;
-  };
+  try {
+    const body = (await c.req.json()) as {
+      message: string;
+      occasion?: string;
+      cuts?: string[];
+      colorMood?: string;
+      lockedItemId?: string;
+      attachedPhoto?: string;
+      onlineSearchEnabled?: boolean;
+      shops?: string[];
+      budgetMax?: number;
+      profile: Record<string, unknown>;
+      weather: Record<string, unknown>;
+      wardrobeSample: Array<Record<string, unknown>>;
+    };
 
-  let onlineResults: Array<Record<string, unknown>> = [];
-  if (body.onlineSearchEnabled && body.shops?.length) {
-    const isShoeQuery = /schuh|stiefel|pump|slingback|loafer|wide/i.test(body.message);
-    const hits = await searchOnlineShops(c.env, {
-      query: body.message,
-      shops: body.shops,
-      isShoe: isShoeQuery,
-      clothingSize: String(body.profile?.clothingSize || 'S'),
-      budgetMax: body.budgetMax,
+    let onlineResults: Array<Record<string, unknown>> = [];
+    if (body.onlineSearchEnabled && body.shops?.length) {
+      const isShoeQuery = /schuh|stiefel|pump|slingback|loafer|wide/i.test(body.message);
+      const hits = await searchOnlineShops(c.env, {
+        query: body.message,
+        shops: body.shops,
+        isShoe: isShoeQuery,
+        clothingSize: String(body.profile?.clothingSize || 'S'),
+        budgetMax: body.budgetMax,
+      });
+      onlineResults = hits.map((h) => ({ ...h }));
+    }
+
+    const reasoning = await runStylistReasoning(c.env, {
+      message: body.message,
+      occasion: body.occasion,
+      cuts: body.cuts,
+      colorMood: body.colorMood,
+      lockedItemId: body.lockedItemId,
+      attachedPhoto: body.attachedPhoto,
+      profile: body.profile,
+      weather: body.weather,
+      wardrobeSample: body.wardrobeSample,
+      onlineResults,
     });
-    onlineResults = hits.map((h) => ({ ...h }));
+
+    return c.json({
+      replyText: reasoning.replyText,
+      outfit: {
+        id: `outfit-ai-${Date.now()}`,
+        title: reasoning.title,
+        subtitle: reasoning.subtitle,
+        occasion: reasoning.occasion,
+        matchScore: reasoning.matchScore,
+        stylingNote: reasoning.stylingNote,
+        itemIds: reasoning.selectedItemIds,
+        onlineTips: onlineResults.map((hit, idx) => ({
+          id: `tip-live-${Date.now()}-${idx}`,
+          name: String(hit.title || 'Shop-Treffer'),
+          category: /schuh|stiefel|pump|slingback|loafer/i.test(String(hit.title || ''))
+            ? 'Schuhe'
+            : /tasche|clutch|bag/i.test(String(hit.title || ''))
+              ? 'Taschen'
+              : 'Oberteile',
+          shop: String(hit.shop || 'Online-Shop'),
+          price: body.budgetMax ? `bis ${body.budgetMax} €` : 'Live-Treffer',
+          fitBadge: hit.fitBadge ? String(hit.fitBadge) : undefined,
+          image: '',
+          shopUrl: String(hit.url || ''),
+          reason: String(hit.snippet || '').slice(0, 140),
+        })),
+        isFavorite: false,
+        createdAt: new Date().toISOString().slice(0, 10),
+      },
+      provider: reasoning.provider,
+    });
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
   }
-
-  const reasoning = await runStylistReasoning(c.env, {
-    message: body.message,
-    profile: body.profile,
-    weather: body.weather,
-    wardrobeSample: body.wardrobeSample,
-    onlineResults,
-  });
-
-  return c.json({
-    replyText: reasoning.replyText,
-    selectedItemIds: reasoning.selectedItemIds,
-    onlineResults,
-    provider: reasoning.provider,
-  });
 });
 
 /**
- * 3. Vision Multi-Item-Scan (NVIDIA NIM -> Groq Vision -> Fallback)
+ * 4. Reine KI-Kleiderschrank-Fotoanalyse (Multi-Item ohne Ausschneiden)
  */
-app.post('/api/ai/vision-scan', async (c) => {
-  const { imageDataUrl } = (await c.req.json()) as { imageDataUrl: string };
-  if (!imageDataUrl) return c.json({ error: 'imageDataUrl fehlt' }, 400);
-  const result = await runVisionMultiItemScan(c.env, imageDataUrl);
-  return c.json(result);
+app.post('/api/ai/wardrobe-analyze', async (c) => {
+  try {
+    const { imageDataUrl } = (await c.req.json()) as { imageDataUrl?: string };
+    if (!imageDataUrl) return c.json({ error: 'imageDataUrl fehlt' }, 400);
+    const result = await runWardrobeAnalyze(c.env, imageDataUrl);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
 });
 
 /**
- * 4. Embeddings via Cloudflare Workers AI (`@cf/baai/bge-m3`)
+ * 5. KI-Studio-Flatlay-Generator für ein erkanntes Kleidungsstück
+ */
+app.post('/api/ai/flatlay', async (c) => {
+  try {
+    const { flatlayPrompt } = (await c.req.json()) as { flatlayPrompt?: string };
+    if (!flatlayPrompt) return c.json({ error: 'flatlayPrompt fehlt' }, 400);
+    const result = await generateGarmentFlatlay(c.env, flatlayPrompt);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 6. Modul B — KI-Frisuren
+ */
+app.post('/api/ai/hair', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      outfit: Record<string, unknown>;
+      outfitItems: Array<Record<string, unknown>>;
+      profile: Record<string, unknown>;
+      weather: Record<string, unknown>;
+    };
+    const result = await runHairRecommendations(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 7. Modul C — KI-Make-up
+ */
+app.post('/api/ai/makeup', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      outfit: Record<string, unknown>;
+      outfitItems: Array<Record<string, unknown>>;
+      profile: Record<string, unknown>;
+    };
+    const result = await runMakeupRecommendations(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 8. Modul D — KI-Parfum-Match
+ */
+app.post('/api/ai/perfume-match', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      outfit: Record<string, unknown>;
+      outfitItems: Array<Record<string, unknown>>;
+      ownedPerfumes: Array<Record<string, unknown>>;
+      discoveryPerfumes: Array<Record<string, unknown>>;
+      weather: Record<string, unknown>;
+      profile: Record<string, unknown>;
+    };
+    const result = await runPerfumeMatch(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 9. Outfit-Builder — KI-Harmoniebewertung
+ */
+app.post('/api/ai/harmony', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      occasion: string;
+      selectedItems: Array<Record<string, unknown>>;
+      profile: Record<string, unknown>;
+      weather: Record<string, unknown>;
+    };
+    const result = await runOutfitHarmony(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 10. Outfit-Builder — KI ergänzt freie Slots
+ */
+app.post('/api/ai/builder-fill', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      occasion: string;
+      lockedSlots: Record<string, string | null>;
+      unlockedSlots: Array<{ key: string; label: string; candidateIds: string[] }>;
+      wardrobeSample: Array<Record<string, unknown>>;
+      profile: Record<string, unknown>;
+      weather: Record<string, unknown>;
+    };
+    const result = await runBuilderFill(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 11. Schrank -> Schmuck — KI-Schmuck-Tipp
+ */
+app.post('/api/ai/jewelry-tip', async (c) => {
+  try {
+    const body = (await c.req.json()) as {
+      jewelryItems: Array<Record<string, unknown>>;
+      clothingColors: string[];
+      profile: Record<string, unknown>;
+      weather: Record<string, unknown>;
+    };
+    const result = await runJewelryTip(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 12. Parfum-Import — KI-Duftprofil-Anreicherung
+ */
+app.post('/api/ai/perfume-enrich', async (c) => {
+  try {
+    const { query } = (await c.req.json()) as { query?: string };
+    if (!query?.trim()) return c.json({ error: 'Parfum-Name fehlt' }, 400);
+    const result = await runPerfumeEnrich(c.env, query.trim());
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 13. Shop-Link-Import — KI-Klassifizierung aus Metadaten
+ */
+app.post('/api/ai/item-enrich', async (c) => {
+  try {
+    const body = (await c.req.json()) as { title: string; brand: string; url: string };
+    const result = await runItemEnrichFromMeta(c.env, body);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 14. Embeddings via Cloudflare Workers AI (`@cf/baai/bge-m3`)
  */
 app.post('/api/ai/embed', async (c) => {
   const { text } = (await c.req.json()) as { text: string };
@@ -105,7 +330,7 @@ app.post('/api/ai/embed', async (c) => {
 });
 
 /**
- * 5. Frisuren- & Make-up-Mood-Visuals (FLUX-Klasse, 1x gecacht in D1 + R2)
+ * 15. Frisuren- & Make-up-Mood-Visuals (FLUX-Klasse, 1x gecacht in D1 + R2)
  */
 app.post('/api/mood/visual', async (c) => {
   const { cacheKey, category, prompt } = (await c.req.json()) as {
@@ -128,7 +353,7 @@ app.post('/api/mood/visual', async (c) => {
   }
 
   const bytes = await generateMoodVisual(c.env, prompt);
-  if (!bytes) return c.json({ ok: false, message: 'Mood-Visual aktuell im Fallback' }, 200);
+  if (!bytes) return c.json({ ok: false, message: 'Mood-Visual aktuell nicht verfügbar' }, 503);
 
   const storage = createMediaStorage(c.env);
   const imageUrl = await storage.putObject(`mood/${category}/${cacheKey}.png`, bytes, 'image/png');
@@ -147,7 +372,7 @@ app.post('/api/mood/visual', async (c) => {
 });
 
 /**
- * 6. On-Demand Virtuelle Anprobe (2D-VTON)
+ * 16. On-Demand Virtuelle Anprobe (2D-VTON)
  */
 app.post('/api/vton/render', async (c) => {
   const req = (await c.req.json()) as VtonRequest;
@@ -156,7 +381,7 @@ app.post('/api/vton/render', async (c) => {
 });
 
 /**
- * 7. OpenGraph Shop-Link Import
+ * 17. OpenGraph Shop-Link Import
  */
 app.post('/api/import/opengraph', async (c) => {
   const { url } = (await c.req.json()) as { url: string };
@@ -165,7 +390,7 @@ app.post('/api/import/opengraph', async (c) => {
 });
 
 /**
- * 8. iOS Share-Sheet-Ersatz: Apple-Kurzbefehl Endpoint (URL oder Bild)
+ * 18. iOS Share-Sheet-Ersatz: Apple-Kurzbefehl Endpoint (URL oder Bild)
  */
 app.post('/api/import/shortcut', async (c) => {
   const token = c.req.header('X-Pairing-Token');
@@ -199,7 +424,7 @@ app.post('/api/import/shortcut', async (c) => {
 });
 
 /**
- * 9. Scriptable Home-/Lock-Screen-Widget Endpoint
+ * 19. Scriptable Home-/Lock-Screen-Widget Endpoint
  */
 app.get('/api/widget/today', async (c) => {
   const city = c.env.DEFAULT_CITY || 'Düsseldorf';
@@ -227,8 +452,8 @@ app.get('/api/widget/today', async (c) => {
     temperatureC,
     condition,
     todayLook: {
-      title: 'Burgund & Camel Leora',
-      summary: 'Wollmantel Weinrot · Kaschmir Creme · Bundfaltenhose Camel',
+      title: 'Leora Tages-Look',
+      summary: `${temperatureC} °C · ${condition} — öffne Leora für deine KI-Looks`,
       deepLink: 'https://leora.iphone-ansgar.workers.dev/?tab=today',
     },
     updatedAt: new Date().toISOString(),
@@ -236,7 +461,7 @@ app.get('/api/widget/today', async (c) => {
 });
 
 /**
- * 10. Media Auslieferung (R2 / Supabase Proxy)
+ * 20. Media Auslieferung (R2 / Supabase Proxy)
  */
 app.get('/api/media/:key{.+}', async (c) => {
   const key = decodeURIComponent(c.req.param('key'));
@@ -252,7 +477,7 @@ app.get('/api/media/:key{.+}', async (c) => {
 });
 
 /**
- * 11. SPA-Frontend-Fallback über Cloudflare Workers Static Assets
+ * 21. SPA-Frontend-Fallback über Cloudflare Workers Static Assets
  */
 app.all('*', async (c) => {
   if (c.env.ASSETS) {
@@ -262,7 +487,7 @@ app.all('*', async (c) => {
 });
 
 /**
- * Cloudflare Worker Export inkl. Cron Trigger (06:30 CET Morgen-Erinnerung via Web Push)
+ * Cloudflare Worker Export inkl. Cron Trigger
  */
 export default {
   fetch: app.fetch,
@@ -273,10 +498,10 @@ export default {
       ).all<{ endpoint: string }>();
 
       console.log(
-        `[Atelier Cron] Morgen-Erinnerung vorbereitet für ${subs.results?.length ?? 0} aktive Web-Push-Abos.`
+        `[Leora Cron] Morgen-Erinnerung vorbereitet für ${subs.results?.length ?? 0} aktive Web-Push-Abos.`
       );
     } catch {
-      console.log('[Atelier Cron] Keine D1 push_subscriptions Tabelle initialisiert.');
+      console.log('[Leora Cron] Keine D1 push_subscriptions Tabelle initialisiert.');
     }
   },
 };

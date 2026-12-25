@@ -11,10 +11,10 @@ import {
   Plus,
   X,
   ChevronRight,
+  Loader2,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { SegmentedControl } from '../components/layout/SegmentedControl';
-import { composeStyledOutfitLocally } from '../services/stylistEngine';
 import { requestStylistChat, transcribeVoiceBlob } from '../services/api';
 import { startVoiceRecording, type VoiceRecorderController } from '../services/voice';
 import { compressToWebP, fileToDataUrl } from '../services/imagePipeline';
@@ -53,10 +53,10 @@ export const StylistTab: React.FC = () => {
   const [addingCustomOccasion, setAddingCustomOccasion] = useState(false);
   const [selectedCuts, setSelectedCuts] = useState<CutTag[]>(['Körperbetont', 'Rückenfrei']);
   const [colorMood, setColorMood] = useState('Egal');
-  // Progressive Disclosure: Online-Suche standardmäßig AUS!
   const [onlineSearchEnabled, setOnlineSearchEnabled] = useState(false);
   const [selectedShops, setSelectedShops] = useState<string[]>(profile.wishlistShops.slice(0, 3));
   const [budgetMax, setBudgetMax] = useState('');
+  const [wizardBusy, setWizardBusy] = useState(false);
 
   // Modus B — Freier Chat
   const [profilePopoverOpen, setProfilePopoverOpen] = useState(false);
@@ -88,21 +88,36 @@ export const StylistTab: React.FC = () => {
     );
   };
 
-  const handleWizardCompose = () => {
+  const handleWizardCompose = async () => {
+    if (wizardBusy) return;
     const finalOccasion = customOccasion.trim() || occasion;
-    const outfit = composeStyledOutfitLocally({
-      occasion: finalOccasion,
-      cuts: selectedCuts,
-      colorMood: colorMood === 'Egal' ? undefined : colorMood,
-      onlineSearchEnabled,
-      shops: selectedShops.length > 0 ? selectedShops : profile.wishlistShops,
-      budgetMax: budgetMax ? Number(budgetMax) : undefined,
-      items,
-      profile,
-      weather,
-      lockedItemId: lockedItem?.id,
-    });
-    openOutfitDetail(outfit);
+    const cutText = selectedCuts.length > 0 ? selectedCuts.join(', ') : 'typ- und wettergerecht';
+    const colorText = colorMood !== 'Egal' ? ` Farbstimmung: ${colorMood}.` : '';
+    const prompt = `Stelle mir einen kompletten ${finalOccasion}-Look zusammen. Gewünschte Schnitte/Fokus: ${cutText}.${colorText}`;
+
+    setWizardBusy(true);
+    try {
+      const { outfit } = await requestStylistChat({
+        message: prompt,
+        occasion: finalOccasion,
+        cuts: selectedCuts,
+        colorMood: colorMood === 'Egal' ? undefined : colorMood,
+        lockedItemId: lockedItem?.id,
+        onlineSearchEnabled,
+        shops: selectedShops.length > 0 ? selectedShops : profile.wishlistShops,
+        budgetMax: budgetMax ? Number(budgetMax) : undefined,
+        items,
+        profile,
+        weather,
+      });
+      openOutfitDetail(outfit);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'KI-Stylist aktuell nicht erreichbar. Bitte erneut versuchen.'
+      );
+    } finally {
+      setWizardBusy(false);
+    }
   };
 
   const sendChatText = async (textToSend: string, isVoice = false, voiceDurationSec?: number) => {
@@ -114,17 +129,18 @@ export const StylistTab: React.FC = () => {
       minute: '2-digit',
     });
 
+    const photoToSend = attachedPhoto ?? undefined;
+
     await addChatMessage({
       id: `msg-user-${Date.now()}`,
       role: 'user',
-      text: clean || 'Passt dieses Teil im Laden zu meinem Schrank?',
+      text: clean || 'Passt dieses Teil auf dem Foto zu meinem Schrank?',
       timestamp: nowTime,
       isVoice,
       voiceDurationSec,
-      attachedPhoto: attachedPhoto ?? undefined,
+      attachedPhoto: photoToSend,
     });
 
-    const photoUsed = Boolean(attachedPhoto);
     setChatInput('');
     setAttachedPhoto(null);
     setChatSending(true);
@@ -133,28 +149,41 @@ export const StylistTab: React.FC = () => {
       chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: 'smooth' });
     }, 60);
 
-    const { replyText, outfit } = await requestStylistChat({
-      message: clean || 'Passt dieses Teil im Laden zu meinem Schrank?',
-      onlineSearchEnabled: chatOnlineEnabled,
-      shops: profile.wishlistShops.slice(0, 2),
-      items,
-      profile,
-      weather,
-      hasAttachedPhoto: photoUsed,
-    });
+    try {
+      const { replyText, outfit } = await requestStylistChat({
+        message: clean || 'Passt dieses Teil auf dem Foto zu meinem Schrank?',
+        lockedItemId: lockedItem?.id,
+        attachedPhoto: photoToSend,
+        onlineSearchEnabled: chatOnlineEnabled,
+        shops: profile.wishlistShops.slice(0, 2),
+        items,
+        profile,
+        weather,
+      });
 
-    await addChatMessage({
-      id: `msg-ai-${Date.now()}`,
-      role: 'assistant',
-      text: replyText,
-      timestamp: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
-      suggestedOutfit: outfit,
-    });
-
-    setChatSending(false);
-    setTimeout(() => {
-      chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: 'smooth' });
-    }, 80);
+      await addChatMessage({
+        id: `msg-ai-${Date.now()}`,
+        role: 'assistant',
+        text: replyText,
+        timestamp: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
+        suggestedOutfit: outfit.itemIds.length > 0 || outfit.onlineTips.length > 0 ? outfit : undefined,
+      });
+    } catch (err) {
+      await addChatMessage({
+        id: `msg-err-${Date.now()}`,
+        role: 'assistant',
+        text:
+          err instanceof Error
+            ? `Gerade gab es ein Verbindungsproblem mit der KI (${err.message}). Sende deine Nachricht bitte kurz noch einmal.`
+            : 'Die KI ist gerade kurz nicht erreichbar. Bitte versuche es in einem Moment erneut.',
+        timestamp: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
+      });
+    } finally {
+      setChatSending(false);
+      setTimeout(() => {
+        chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: 'smooth' });
+      }, 80);
+    }
   };
 
   const handleToggleVoice = async () => {
@@ -163,8 +192,14 @@ export const StylistTab: React.FC = () => {
       const blob = await recorderRef.current?.stop();
       recorderRef.current = null;
       if (blob) {
-        const res = await transcribeVoiceBlob(blob);
-        await sendChatText(res.text, true, 12);
+        try {
+          const res = await transcribeVoiceBlob(blob);
+          await sendChatText(res.text, true);
+        } catch (err) {
+          showToast(
+            err instanceof Error ? err.message : 'Spracherkennung fehlgeschlagen — bitte kurz eintippen.'
+          );
+        }
       }
       return;
     }
@@ -174,13 +209,7 @@ export const StylistTab: React.FC = () => {
       recorderRef.current = ctrl;
       setRecording(true);
     } catch {
-      // Fallback ohne Mikrofon-Zugriff (z. B. Desktop-Testumgebung)
-      showToast('Mikrofon gerade nicht verfügbar — Sprach-Beispiel eingefügt');
-      await sendChatText(
-        'Heute Abend Geburtstag einer Freundin — gerne körperbetont und rückenfrei, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango.',
-        true,
-        14
-      );
+      showToast('Mikrofon-Zugriff wurde nicht freigegeben — bitte tippe deine Frage direkt ein.');
     }
   };
 
@@ -470,11 +499,21 @@ export const StylistTab: React.FC = () => {
           <div className="px-4 py-3 shrink-0 border-t" style={{ borderColor: 'var(--border-gold-hairline)' }}>
             <button
               type="button"
+              disabled={wizardBusy}
               onClick={handleWizardCompose}
-              className="btn-gold w-full py-3.5 rounded-full text-[15px] inline-flex items-center justify-center gap-2"
+              className="btn-gold w-full py-3.5 rounded-full text-[15px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              <Sparkles className="w-4 h-4" />
-              Look erstellen
+              {wizardBusy ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  KI stellt deinen Look zusammen…
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Look erstellen
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -574,11 +613,13 @@ export const StylistTab: React.FC = () => {
                               className="rounded-xl p-2 bg-white flex flex-col items-center text-center"
                               style={{ border: '1.5px solid var(--accent-gold)' }}
                             >
-                              <img
-                                src={tip.image}
-                                alt={tip.name}
-                                className="w-full h-16 object-contain mb-1"
-                              />
+                              {tip.image && (
+                                <img
+                                  src={tip.image}
+                                  alt={tip.name}
+                                  className="w-full h-16 object-contain mb-1"
+                                />
+                              )}
                               <p
                                 className="text-[11px] font-semibold line-clamp-1"
                                 style={{ color: 'var(--text-on-cream-primary)' }}

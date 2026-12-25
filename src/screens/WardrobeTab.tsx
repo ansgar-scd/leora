@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Drawer } from 'vaul';
 import {
   Plus,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { searchPerfumes, searchWardrobeItems } from '../services/search';
+import { requestJewelryTipAI } from '../services/api';
 import { SegmentedControl } from '../components/layout/SegmentedControl';
 import { ImportSheet } from '../components/wardrobe/ImportSheet';
 import type {
@@ -62,6 +63,7 @@ export const WardrobeTab: React.FC = () => {
     items,
     perfumes,
     profile,
+    weather,
     updateProfile,
     openItemDetail,
     updateWardrobeItem,
@@ -79,6 +81,8 @@ export const WardrobeTab: React.FC = () => {
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [columns, setColumns] = useState<2 | 3>(3);
   const [jewelryTipOpen, setJewelryTipOpen] = useState(true);
+  const [aiJewelryTip, setAiJewelryTip] = useState<string | null>(null);
+  const [jewelryTipLoading, setJewelryTipLoading] = useState(false);
 
   // Filter Sheet State
   const [filterOpen, setFilterOpen] = useState(false);
@@ -91,6 +95,38 @@ export const WardrobeTab: React.FC = () => {
   const [importDefaultMode, setImportDefaultMode] = useState<'menu' | 'perfume'>('menu');
   const [contextItem, setContextItem] = useState<WardrobeItem | null>(null);
   const longPressTimer = useRef<number | null>(null);
+
+  const jewelryItems = useMemo(
+    () => items.filter((i) => i.section === 'jewelry' && i.status === 'available'),
+    [items]
+  );
+
+  useEffect(() => {
+    if (section !== 'jewelry' || jewelryItems.length === 0 || aiJewelryTip) return;
+    let cancelled = false;
+    setJewelryTipLoading(true);
+    const colors = Array.from(
+      new Set(items.filter((i) => i.section === 'clothing').map((i) => i.colorName))
+    ).slice(0, 8);
+    requestJewelryTipAI({
+      jewelryItems,
+      clothingColors: colors,
+      profile,
+      weather,
+    })
+      .then((res) => {
+        if (!cancelled && res.tip) setAiJewelryTip(res.tip);
+      })
+      .catch(() => {
+        if (!cancelled) setAiJewelryTip(null);
+      })
+      .finally(() => {
+        if (!cancelled) setJewelryTipLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [section, jewelryItems, aiJewelryTip, items, profile, weather]);
 
   const sectionItems = useMemo(
     () => items.filter((i) => i.section === (section === 'jewelry' ? 'jewelry' : 'clothing')),
@@ -366,7 +402,10 @@ export const WardrobeTab: React.FC = () => {
               </button>
               {jewelryTipOpen && (
                 <p className="text-[12px] mt-2 leading-relaxed" style={{ color: 'var(--text-on-dark-secondary)' }}>
-                  Zu Weinrot und Creme wirken deine 18k-Gold-Creolen mit der Layered Gliederkette besonders warm — die weinrote Ledertasche greift die Gold-Details auf.
+                  {jewelryTipLoading
+                    ? 'KI stimmt deine Schmuckstücke auf deinen Schrank & das Wetter ab…'
+                    : aiJewelryTip ||
+                      'Füge Schmuck oder Accessoires hinzu — die KI schlägt dir passende Kombinationen vor.'}
                 </p>
               )}
             </div>

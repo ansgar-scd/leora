@@ -1,40 +1,13 @@
 import imageCompression from 'browser-image-compression';
-import { extractDominantGarmentColor } from './color';
-
-export interface NormalizedBBox {
-  left: number; // 0..1000
-  top: number; // 0..1000
-  right: number; // 0..1000
-  bottom: number; // 0..1000
-  label: string;
-  category: string;
-}
 
 /**
- * Strikt sequentielle Queue (Concurrency = 1) gegen iOS Safari OOM-Crashes
- * beim lokalen WASM-Background-Removal.
- */
-class SequentialImageQueue {
-  private chain: Promise<unknown> = Promise.resolve();
-
-  enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const next = this.chain.then(task, task);
-    this.chain = next.then(
-      () => undefined,
-      () => undefined
-    );
-    return next;
-  }
-}
-
-const bgRemovalQueue = new SequentialImageQueue();
-
-/**
- * Komprimiert ein Foto im Browser auf max. 1024 px WebP.
+ * Komprimiert ein Foto im Browser auf max. 1024 px WebP für schnellen KI-Vision-Upload.
  */
 export async function compressToWebP(file: File | Blob): Promise<File> {
   const inputFile =
-    file instanceof File ? file : new File([file], 'garment.webp', { type: file.type || 'image/jpeg' });
+    file instanceof File
+      ? file
+      : new File([file], 'garment.webp', { type: file.type || 'image/jpeg' });
   try {
     return await imageCompression(inputFile, {
       maxWidthOrHeight: 1024,
@@ -56,41 +29,6 @@ export function fileToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/**
- * Schneidet eine normalisierte BBox (0..1000) präzise über <canvas> aus.
- */
-export async function cropImageByBBox(
-  imageDataUrl: string,
-  bbox: Pick<NormalizedBBox, 'left' | 'top' | 'right' | 'bottom'>
-): Promise<Blob> {
-  const img = await loadImage(imageDataUrl);
-  const sx = Math.max(0, Math.round((bbox.left / 1000) * img.naturalWidth));
-  const sy = Math.max(0, Math.round((bbox.top / 1000) * img.naturalHeight));
-  const sw = Math.max(32, Math.round(((bbox.right - bbox.left) / 1000) * img.naturalWidth));
-  const sh = Math.max(32, Math.round(((bbox.bottom - bbox.top) / 1000) * img.naturalHeight));
-
-  const canvas = document.createElement('canvas');
-  const maxDim = 1024;
-  const scale = Math.min(1, maxDim / Math.max(sw, sh));
-  canvas.width = Math.round(sw * scale);
-  canvas.height = Math.round(sh * scale);
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D context unavailable');
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Canvas crop failed'));
-      },
-      'image/webp',
-      0.9
-    );
-  });
-}
-
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -102,47 +40,159 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Lokale Freistellung im Browser via @imgly/background-removal (isnet_quint8)
- * in strikt sequentieller Queue (Concurrency = 1) mit sofortigem URL.revokeObjectURL().
+ * Entfernt den Studio-Hintergrund eines KI-generierten Flatlays sauber und präzise:
+ * 1. Bestimmt die exakte Hintergrundfarbe aus den 4 Bildecken.
+ * 2. Flood-Fill (BFS) von allen 4 Rändern entfernt ausschließlich den äußeren Hintergrund
+ *    — weiße oder cremefarbene Kleidungsstücke bleiben im Inneren 100 % deckend!
+ * 3. Weiche Alpha-Kantenglättung gegen weiße Ränder.
+ * 4. Automatisches Trimmen auf die exakte Kontur + 6 % Studio-Rand für perfektes Flatlay-Framing.
  */
-export async function removeBackgroundSequentially(
-  blob: Blob,
-  onProgress?: (pct: number) => void
-): Promise<{ studioDataUrl: string; colorName: string; colorSwatch: string }> {
-  return bgRemovalQueue.enqueue(async () => {
-    const objectUrl = URL.createObjectURL(blob);
-    try {
-      onProgress?.(20);
-      let resultBlob: Blob = blob;
+export async function stripFlatlayBackground(imageDataUrl: string): Promise<string> {
+  const img = await loadImage(imageDataUrl);
+  const w = img.naturalWidth || 512;
+  const h = img.naturalHeight || 512;
 
-      try {
-        const { removeBackground } = await import('@imgly/background-removal');
-        resultBlob = await removeBackground(objectUrl, {
-          model: 'isnet_quint8',
-          output: { format: 'image/webp', quality: 0.9 },
-          progress: (_key, current, total) => {
-            if (total > 0) {
-              onProgress?.(Math.min(90, 20 + Math.round((current / total) * 70)));
-            }
-          },
-        });
-      } catch {
-        // Fallback: falls WASM-Modelle offline nicht geladen werden können, komprimiertes Original behalten
-        resultBlob = blob;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return imageDataUrl;
+
+  ctx.drawImage(img, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  // Durchschnittliche Hintergrundfarbe aus den 4 Ecken berechnen
+  const corners = [
+    0,
+    (w - 1) * 4,
+    (h - 1) * w * 4,
+    ((h - 1) * w + (w - 1)) * 4,
+  ];
+  let bgR = 0;
+  let bgG = 0;
+  let bgB = 0;
+  for (const idx of corners) {
+    bgR += data[idx];
+    bgG += data[idx + 1];
+    bgB += data[idx + 2];
+  }
+  bgR /= 4;
+  bgG /= 4;
+  bgB /= 4;
+
+  const total = w * h;
+  const visited = new Uint8Array(total);
+  const isBg = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+
+  const colorDist = (pIdx: number): number => {
+    const i = pIdx * 4;
+    const dr = data[i] - bgR;
+    const dg = data[i + 1] - bgG;
+    const db = data[i + 2] - bgB;
+    return Math.sqrt(dr * dr + dg * dg + db * db);
+  };
+
+  const BG_HARD_THRESH = 34;
+  const BG_SOFT_THRESH = 62;
+
+  const tryEnqueue = (x: number, y: number) => {
+    const p = y * w + x;
+    if (visited[p]) return;
+    visited[p] = 1;
+    if (colorDist(p) <= BG_HARD_THRESH) {
+      isBg[p] = 1;
+      queue[tail++] = p;
+    }
+  };
+
+  // Alle 4 Bildränder als Saatpunkte für Flood-Fill
+  for (let x = 0; x < w; x++) {
+    tryEnqueue(x, 0);
+    tryEnqueue(x, h - 1);
+  }
+  for (let y = 0; y < h; y++) {
+    tryEnqueue(0, y);
+    tryEnqueue(w - 1, y);
+  }
+
+  // 4-Nachbarschaft BFS
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % w;
+    const y = (p - x) / w;
+    if (x > 0) tryEnqueue(x - 1, y);
+    if (x < w - 1) tryEnqueue(x + 1, y);
+    if (y > 0) tryEnqueue(x, y - 1);
+    if (y < h - 1) tryEnqueue(x, y + 1);
+  }
+
+  // Hintergrund transparent setzen + sanfte Kanten-Federung für angrenzende Pixel
+  let minX = w;
+  let minY = h;
+  let maxX = 0;
+  let maxY = 0;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      const i = p * 4;
+      if (isBg[p]) {
+        data[i + 3] = 0;
+        continue;
       }
 
-      const studioDataUrl = await fileToDataUrl(resultBlob);
-      const color = await extractDominantGarmentColor(studioDataUrl);
-      onProgress?.(100);
+      // Prüfe ob Pixel direkt an Hintergrund grenzt -> weiche Kante
+      const touchesBg =
+        (x > 0 && isBg[p - 1]) ||
+        (x < w - 1 && isBg[p + 1]) ||
+        (y > 0 && isBg[p - w]) ||
+        (y < h - 1 && isBg[p + w]);
 
-      return {
-        studioDataUrl,
-        colorName: color.name,
-        colorSwatch: color.swatch,
-      };
-    } finally {
-      // Sofortige Speicherfreigabe gegen iOS Safari OOM
-      URL.revokeObjectURL(objectUrl);
+      if (touchesBg) {
+        const d = colorDist(p);
+        if (d < BG_SOFT_THRESH) {
+          const ratio = Math.max(0, (d - BG_HARD_THRESH) / (BG_SOFT_THRESH - BG_HARD_THRESH));
+          data[i + 3] = Math.round(data[i + 3] * ratio);
+        }
+      }
+
+      if (data[i + 3] > 20) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
     }
-  });
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+
+  // Automatisches Studio-Framing (zentriert auf quadratischer transparenter Fläche)
+  if (maxX <= minX || maxY <= minY) {
+    return canvas.toDataURL('image/png');
+  }
+
+  const bw = maxX - minX + 1;
+  const bh = maxY - minY + 1;
+  const pad = Math.round(Math.max(bw, bh) * 0.08);
+  const outSize = Math.min(768, Math.max(bw, bh) + pad * 2);
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outSize;
+  outCanvas.height = outSize;
+  const outCtx = outCanvas.getContext('2d');
+  if (!outCtx) return canvas.toDataURL('image/png');
+
+  const scale = (outSize - pad * 2) / Math.max(bw, bh);
+  const drawW = bw * scale;
+  const drawH = bh * scale;
+  const dx = (outSize - drawW) / 2;
+  const dy = (outSize - drawH) / 2;
+
+  outCtx.drawImage(canvas, minX, minY, bw, bh, dx, dy, drawW, drawH);
+  return outCanvas.toDataURL('image/png');
 }

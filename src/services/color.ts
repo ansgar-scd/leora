@@ -1,5 +1,4 @@
 import { FastAverageColor } from 'fast-average-color';
-import type { WardrobeItem } from '../types/wardrobe';
 
 interface RGB {
   r: number;
@@ -156,54 +155,4 @@ export async function extractDominantGarmentColor(
   } finally {
     fac.destroy();
   }
-}
-
-/**
- * Bewertet die Farbharmonie einer Outfit-Zusammenstellung ohne technische Hex-Codes.
- */
-export function evaluateOutfitHarmony(items: WardrobeItem[]): {
-  score: number;
-  swatches: { name: string; swatch: string }[];
-  explanation: string;
-} {
-  const seen = new Map<string, string>();
-  for (const item of items) {
-    if (!seen.has(item.colorName)) {
-      seen.set(item.colorName, item.colorSwatch);
-    }
-  }
-  const swatches = Array.from(seen.entries())
-    .slice(0, 5)
-    .map(([name, swatch]) => ({ name, swatch }));
-
-  const colorNames = swatches.map((s) => s.name);
-  const hasBurgundy = colorNames.includes('Weinrot');
-  const hasCream = colorNames.includes('Creme');
-  const hasCamel = colorNames.includes('Camel');
-  const hasGold = colorNames.includes('Gold');
-  const hasBlack = colorNames.includes('Schwarz');
-
-  let score = 91;
-  let explanation =
-    'Eine weiche, ausbalancierte Palette, die deinen warmen Unterton und deine braunen Augen unterstreicht.';
-
-  if (hasBurgundy && (hasCream || hasCamel) && hasGold) {
-    score = 98;
-    explanation =
-      'Tiefes Weinrot gibt Creme und Camel eine ruhige, luxuriöse Tiefe — die Gold-Akzente ziehen alles zusammen.';
-  } else if (hasBlack && hasBurgundy) {
-    score = 97;
-    explanation =
-      'Klarer Abend-Kontrast aus Tiefschwarz und Weinrot; warmes Gold nimmt dem Look jede Strenge.';
-  } else if (hasBlack && hasCream) {
-    score = 95;
-    explanation =
-      'Zeitloses Hell-Dunkel mit sauberer Linie — wirkt im Büro genauso souverän wie danach in der Stadt.';
-  } else if (swatches.length <= 2) {
-    score = 94;
-    explanation =
-      'Monochrome Töne strecken deine 1,70 m Silhouette und lassen selbst schlichte Schnitte sofort edel wirken.';
-  }
-
-  return { score, swatches, explanation };
 }

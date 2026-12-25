@@ -143,11 +143,13 @@ export const OutfitDetailScreen: React.FC = () => {
                       >
                         Shop-Tipp
                       </span>
-                      <img
-                        src={tip.image}
-                        alt={tip.name}
-                        className="w-full h-24 object-contain my-1"
-                      />
+                      {tip.image && (
+                        <img
+                          src={tip.image}
+                          alt={tip.name}
+                          className="w-full h-24 object-contain my-1"
+                        />
+                      )}
                       <p
                         className="text-[12px] font-semibold leading-tight"
                         style={{ color: 'var(--text-on-cream-primary)' }}

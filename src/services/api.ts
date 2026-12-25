@@ -1,179 +1,415 @@
-import { composeStyledOutfitLocally } from './stylistEngine';
-import type { NormalizedBBox } from './imagePipeline';
 import type {
   CutTag,
   Outfit,
+  PerfumeItem,
   UserProfile,
   WardrobeItem,
+  WearLog,
   WeatherInfo,
 } from '../types/wardrobe';
+import type { HairLookRecommendation, MakeupLookRecommendation } from './stylistEngine';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
-async function postJson<T>(path: string, body: unknown, timeoutMs = 8000): Promise<T | null> {
-  try {
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  }
+export interface DetectedWardrobeItemDTO {
+  name: string;
+  section: 'clothing' | 'jewelry';
+  category: string;
+  brand: string;
+  colorName: string;
+  colorSwatch: string;
+  material: string;
+  cutTags: string[];
+  seasons: string[];
+  occasions: string[];
+  metalStyle?: string;
+  flatlayPrompt: string;
 }
 
-/**
- * Spracheingabe via Groq Whisper (Worker) mit lokalem Demo-Fallback.
- */
-export async function transcribeVoiceBlob(blob: Blob): Promise<{ text: string; isFallback: boolean }> {
-  try {
-    const form = new FormData();
-    form.append('audio', blob, blob.type.includes('mp4') ? 'voice.m4a' : 'voice.webm');
-    const res = await fetch(`${API_BASE}/api/ai/transcribe`, {
-      method: 'POST',
-      body: form,
-      signal: AbortSignal.timeout(12000),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { text?: string };
-      if (data.text && data.text.trim()) {
-        return { text: data.text.trim(), isFallback: false };
-      }
-    }
-  } catch {
-    // Fallback unten
+async function postJsonStrict<T>(path: string, body: unknown, timeoutMs = 28000): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `KI-Anfrage fehlgeschlagen (HTTP ${res.status})`);
   }
+  return data;
+}
+
+function compactProfile(profile: UserProfile) {
   return {
-    text: 'Heute Abend Geburtstag einer Freundin — gerne körperbetont und rückenfrei, aber draußen warm genug. Fehlende Teile gern von Zara oder Mango.',
-    isFallback: true,
+    name: profile.name,
+    age: profile.age,
+    heightCm: profile.heightCm,
+    clothingSize: profile.clothingSize,
+    bodyType: profile.bodyType,
+    faceShape: profile.faceShape,
+    hairColor: profile.hairColor,
+    eyeColor: profile.eyeColor,
+    skinTone: profile.skinTone,
+    shoeSizeRange: profile.shoeSizeRange,
+    shoeFitRule: profile.shoeFitRule,
+    preferredCuts: profile.preferredCuts,
+    wishlistShops: profile.wishlistShops,
+    fragranceDirection: profile.fragranceDirection,
+    makeupComfort: profile.makeupComfort,
+  };
+}
+
+function compactItem(i: WardrobeItem) {
+  return {
+    id: i.id,
+    section: i.section,
+    category: i.category,
+    name: i.name,
+    brand: i.brand,
+    colorName: i.colorName,
+    material: i.material,
+    cutTags: i.cutTags,
+    seasons: i.seasons,
+    occasions: i.occasions,
+    metalStyle: i.metalStyle,
+    status: i.status,
   };
 }
 
 /**
- * Stylist-Chat & Outfit-Composer über Worker (Groq -> NVIDIA NIM -> Workers AI)
- * mit lokalem Fallback für 100 % Sofort-Erlebnis ohne Keys.
+ * 1. Spracheingabe via Groq Whisper (`whisper-large-v3-turbo`) — ohne Fake-Demo-Text.
+ */
+export async function transcribeVoiceBlob(blob: Blob): Promise<{ text: string; provider: string }> {
+  const form = new FormData();
+  form.append('audio', blob, blob.type.includes('mp4') ? 'voice.m4a' : 'voice.webm');
+  const res = await fetch(`${API_BASE}/api/ai/transcribe`, {
+    method: 'POST',
+    body: form,
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    text?: string;
+    provider?: string;
+    error?: string;
+  };
+  if (!res.ok || !data.text?.trim()) {
+    throw new Error(data.error || 'Spracherkennung aktuell nicht verfügbar.');
+  }
+  return { text: data.text.trim(), provider: data.provider || 'groq-whisper' };
+}
+
+/**
+ * 2. Tages-Looks (Tab 1: Heute) via NVIDIA NIM -> Groq Fallback.
+ */
+export async function requestDailyLooksAI(params: {
+  occasion: string;
+  weather: WeatherInfo;
+  profile: UserProfile;
+  items: WardrobeItem[];
+  wearLogs: WearLog[];
+}): Promise<{ looks: Outfit[]; provider: string }> {
+  const available = params.items.filter((i) => i.status === 'available');
+  if (available.length === 0) return { looks: [], provider: 'none' };
+
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const recentWornItemIds = Array.from(
+    new Set(
+      params.wearLogs
+        .filter((l) => {
+          const diff = now - new Date(l.wornDate).getTime();
+          return diff >= 0 && diff < sevenDaysMs;
+        })
+        .flatMap((l) => l.itemIds)
+    )
+  );
+
+  const res = await postJsonStrict<{
+    looks: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      occasion: string;
+      matchScore: number;
+      stylingNote: string;
+      itemIds: string[];
+    }>;
+    provider: string;
+  }>('/api/ai/daily-looks', {
+    occasion: params.occasion,
+    weather: params.weather,
+    profile: compactProfile(params.profile),
+    wardrobeSample: available.map(compactItem),
+    recentWornItemIds,
+  });
+
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    provider: res.provider,
+    looks: res.looks.map((l) => ({
+      ...l,
+      onlineTips: [],
+      isFavorite: false,
+      createdAt: today,
+    })),
+  };
+}
+
+/**
+ * 3. Stylist Chat & Schnell-Wizard via NVIDIA NIM -> Groq Fallback (inkl. optionaler Foto-Analyse).
  */
 export async function requestStylistChat(params: {
   message: string;
+  occasion?: string;
+  cuts?: CutTag[];
+  colorMood?: string;
+  lockedItemId?: string;
+  attachedPhoto?: string;
   onlineSearchEnabled: boolean;
   shops: string[];
   budgetMax?: number;
   items: WardrobeItem[];
   profile: UserProfile;
   weather: WeatherInfo;
-  hasAttachedPhoto?: boolean;
-}): Promise<{ replyText: string; outfit: Outfit }> {
-  const compactItems = params.items.slice(0, 15).map((i) => ({
-    id: i.id,
-    name: i.name,
-    category: i.category,
-    colorName: i.colorName,
-    brand: i.brand,
-    cutTags: i.cutTags,
-    occasions: i.occasions,
-    status: i.status,
-  }));
-
-  const remote = await postJson<{ replyText: string; outfit?: Outfit }>('/api/ai/stylist', {
-    message: params.message,
-    onlineSearchEnabled: params.onlineSearchEnabled,
-    shops: params.shops,
-    budgetMax: params.budgetMax,
-    profile: {
-      heightCm: params.profile.heightCm,
-      clothingSize: params.profile.clothingSize,
-      bodyType: params.profile.bodyType,
-      hairColor: params.profile.hairColor,
-      eyeColor: params.profile.eyeColor,
-      skinTone: params.profile.skinTone,
-      shoeFitRule: params.profile.shoeFitRule,
-      wishlistShops: params.profile.wishlistShops,
+}): Promise<{ replyText: string; outfit: Outfit; provider: string }> {
+  const available = params.items.filter((i) => i.status === 'available');
+  return postJsonStrict<{ replyText: string; outfit: Outfit; provider: string }>(
+    '/api/ai/stylist',
+    {
+      message: params.message,
+      occasion: params.occasion,
+      cuts: params.cuts,
+      colorMood: params.colorMood,
+      lockedItemId: params.lockedItemId,
+      attachedPhoto: params.attachedPhoto,
+      onlineSearchEnabled: params.onlineSearchEnabled,
+      shops: params.shops,
+      budgetMax: params.budgetMax,
+      profile: compactProfile(params.profile),
+      weather: params.weather,
+      wardrobeSample: available.map(compactItem),
     },
-    weather: params.weather,
-    wardrobeSample: compactItems,
-  });
-
-  if (remote?.outfit && remote.replyText) {
-    return { replyText: remote.replyText, outfit: remote.outfit };
-  }
-
-  // Deterministischer lokaler Fallback (analysiert den Wunsch präzise)
-  const lower = params.message.toLowerCase();
-  const cuts: CutTag[] = [];
-  if (lower.includes('rücken')) cuts.push('Rückenfrei');
-  if (lower.includes('körper') || lower.includes('eng')) cuts.push('Körperbetont');
-  if (lower.includes('warm') || lower.includes('kalt')) cuts.push('Warm / Layering');
-  if (lower.includes('lässig')) cuts.push('Lässig');
-  if (lower.includes('taill')) cuts.push('Tailliert');
-
-  const occasion = lower.includes('geburtstag')
-    ? 'Geburtstag'
-    : lower.includes('date')
-      ? 'Date Night'
-      : lower.includes('büro') || lower.includes('arbeit')
-        ? 'Arbeit'
-        : lower.includes('event')
-          ? 'Event'
-          : 'Date Night';
-
-  const outfit = composeStyledOutfitLocally({
-    occasion,
-    cuts: cuts.length > 0 ? cuts : ['Körperbetont', 'Rückenfrei'],
-    onlineSearchEnabled: params.onlineSearchEnabled,
-    shops: params.shops,
-    budgetMax: params.budgetMax,
-    items: params.items,
-    profile: params.profile,
-    weather: params.weather,
-  });
-
-  const replyText = params.hasAttachedPhoto
-    ? `Das Teil passt richtig gut zu deiner Farbpalette. Mit Stücken aus deinem Schrank ergibt das einen stimmigen ${occasion}-Look (${outfit.matchScore} % Match).`
-    : params.onlineSearchEnabled
-      ? `Abgestimmt auf deine ${params.profile.bodyType}-Silhouette und ${params.weather.temperatureC} °C — ich habe deinen Schrank mit ${outfit.onlineTips.length} passenden Shop-Tipps (inkl. Schuh-Passform) ergänzt:`
-      : `Ein stimmiger ${occasion}-Look komplett aus deinem Schrank, abgestimmt auf deinen Fit und ${params.weather.temperatureC} °C:`;
-
-  return { replyText, outfit };
+    32000
+  );
 }
 
 /**
- * Vision Multi-Item-Scan (NVIDIA NIM -> Groq Vision -> Workers AI Vision)
- * Gibt zwingend benannte BBox-Objekte { left, top, right, bottom } (0..1000) zurück.
+ * 4. Reine KI-Kleiderschrank-Fotoanalyse (erkennt alle Teile auf einem Foto ohne Ausschneiden).
  */
-export async function detectItemsInPhoto(imageDataUrl: string): Promise<NormalizedBBox[]> {
-  const remote = await postJson<{ boxes: NormalizedBBox[] }>('/api/ai/vision-scan', {
-    imageDataUrl,
-  });
-  if (remote?.boxes && remote.boxes.length > 0) {
-    return remote.boxes;
-  }
-
-  // Lokaler Fallback: 2 sinnvolle editierbare Crop-Rahmen (Oberteil/Kleid + Accessoire/Unterteil)
-  return [
-    {
-      left: 140,
-      top: 120,
-      right: 860,
-      bottom: 620,
-      label: 'Oberteil / Mantel',
-      category: 'Oberteile',
-    },
-    {
-      left: 200,
-      top: 560,
-      right: 820,
-      bottom: 930,
-      label: 'Hose / Rock',
-      category: 'Hosen & Röcke',
-    },
-  ];
+export async function analyzeWardrobePhotoAI(
+  imageDataUrl: string
+): Promise<{ items: DetectedWardrobeItemDTO[]; provider: string }> {
+  return postJsonStrict<{ items: DetectedWardrobeItemDTO[]; provider: string }>(
+    '/api/ai/wardrobe-analyze',
+    { imageDataUrl },
+    35000
+  );
 }
 
 /**
- * OpenGraph Shop-Link-Import über Worker (ohne generatives Cleanup).
+ * 5. KI-Studio-Flatlay-Generator für ein erkanntes Teil.
+ */
+export async function generateGarmentFlatlayAI(
+  flatlayPrompt: string
+): Promise<{ imageDataUrl: string; provider: string }> {
+  return postJsonStrict<{ imageDataUrl: string; provider: string }>(
+    '/api/ai/flatlay',
+    { flatlayPrompt },
+    30000
+  );
+}
+
+/**
+ * 6. Modul B — KI-Frisuren-Empfehlungen
+ */
+export async function requestHairRecommendationsAI(params: {
+  outfit: Outfit;
+  outfitItems: WardrobeItem[];
+  profile: UserProfile;
+  weather: WeatherInfo;
+}): Promise<{ looks: HairLookRecommendation[]; provider: string }> {
+  return postJsonStrict<{ looks: HairLookRecommendation[]; provider: string }>('/api/ai/hair', {
+    outfit: {
+      title: params.outfit.title,
+      occasion: params.outfit.occasion,
+      stylingNote: params.outfit.stylingNote,
+    },
+    outfitItems: params.outfitItems.map(compactItem),
+    profile: compactProfile(params.profile),
+    weather: params.weather,
+  });
+}
+
+/**
+ * 7. Modul C — KI-Make-up-Empfehlungen
+ */
+export async function requestMakeupRecommendationsAI(params: {
+  outfit: Outfit;
+  outfitItems: WardrobeItem[];
+  profile: UserProfile;
+}): Promise<{ looks: MakeupLookRecommendation[]; provider: string }> {
+  return postJsonStrict<{ looks: MakeupLookRecommendation[]; provider: string }>(
+    '/api/ai/makeup',
+    {
+      outfit: {
+        title: params.outfit.title,
+        occasion: params.outfit.occasion,
+        stylingNote: params.outfit.stylingNote,
+      },
+      outfitItems: params.outfitItems.map(compactItem),
+      profile: compactProfile(params.profile),
+    }
+  );
+}
+
+/**
+ * 8. Modul D — KI-Parfum-Match
+ */
+export async function requestPerfumeMatchAI(params: {
+  outfit: Outfit;
+  outfitItems: WardrobeItem[];
+  perfumes: PerfumeItem[];
+  weather: WeatherInfo;
+  profile: UserProfile;
+}): Promise<{
+  ownedMatches: Array<{ perfumeId: string; reason: string }>;
+  discoveryNotes: Array<{ perfumeId: string; reason: string }>;
+  provider: string;
+}> {
+  const ownedPerfumes = params.perfumes
+    .filter((p) => p.owned)
+    .map((p) => ({
+      id: p.id,
+      brand: p.brand,
+      name: p.name,
+      family: p.family,
+      intensity: p.intensity,
+      topNotes: p.topNotes,
+      heartNotes: p.heartNotes,
+      baseNotes: p.baseNotes,
+      occasions: p.occasions,
+    }));
+
+  const discoveryPerfumes = params.perfumes
+    .filter((p) => !p.owned)
+    .map((p) => ({
+      id: p.id,
+      brand: p.brand,
+      name: p.name,
+      family: p.family,
+      baseNotes: p.baseNotes,
+    }));
+
+  return postJsonStrict('/api/ai/perfume-match', {
+    outfit: { title: params.outfit.title, occasion: params.outfit.occasion },
+    outfitItems: params.outfitItems.map(compactItem),
+    ownedPerfumes,
+    discoveryPerfumes,
+    weather: params.weather,
+    profile: compactProfile(params.profile),
+  });
+}
+
+/**
+ * 9. Outfit-Builder — KI-Harmoniebewertung
+ */
+export async function requestOutfitHarmonyAI(params: {
+  occasion: string;
+  selectedItems: WardrobeItem[];
+  profile: UserProfile;
+  weather: WeatherInfo;
+}): Promise<{ score: number; explanation: string; provider: string }> {
+  return postJsonStrict('/api/ai/harmony', {
+    occasion: params.occasion,
+    selectedItems: params.selectedItems.map(compactItem),
+    profile: compactProfile(params.profile),
+    weather: params.weather,
+  });
+}
+
+/**
+ * 10. Outfit-Builder — KI ergänzt freie Slots
+ */
+export async function requestBuilderFillAI(params: {
+  occasion: string;
+  lockedSlots: Record<string, string | null>;
+  unlockedSlots: Array<{ key: string; label: string; candidateIds: string[] }>;
+  availableItems: WardrobeItem[];
+  profile: UserProfile;
+  weather: WeatherInfo;
+}): Promise<{ slotSelection: Record<string, string | null>; note: string; provider: string }> {
+  return postJsonStrict('/api/ai/builder-fill', {
+    occasion: params.occasion,
+    lockedSlots: params.lockedSlots,
+    unlockedSlots: params.unlockedSlots,
+    wardrobeSample: params.availableItems.map(compactItem),
+    profile: compactProfile(params.profile),
+    weather: params.weather,
+  });
+}
+
+/**
+ * 11. Schrank -> Schmuck — KI-Schmuck-Tipp
+ */
+export async function requestJewelryTipAI(params: {
+  jewelryItems: WardrobeItem[];
+  clothingColors: string[];
+  profile: UserProfile;
+  weather: WeatherInfo;
+}): Promise<{ tip: string; provider: string }> {
+  return postJsonStrict('/api/ai/jewelry-tip', {
+    jewelryItems: params.jewelryItems.map(compactItem),
+    clothingColors: params.clothingColors,
+    profile: compactProfile(params.profile),
+    weather: params.weather,
+  });
+}
+
+/**
+ * 12. Parfum-Import — KI-Duftprofil-Anreicherung
+ */
+export async function requestPerfumeEnrichAI(query: string): Promise<{
+  brand: string;
+  name: string;
+  family: string;
+  intensity: 'Leicht' | 'Mittel' | 'Intensiv';
+  topNotes: string[];
+  heartNotes: string[];
+  baseNotes: string[];
+  seasons: string[];
+  occasions: string[];
+  description: string;
+  provider: string;
+}> {
+  return postJsonStrict('/api/ai/perfume-enrich', { query });
+}
+
+/**
+ * 13. Shop-Link-Import — KI-Klassifizierung
+ */
+export async function requestItemEnrichAI(params: {
+  title: string;
+  brand: string;
+  url: string;
+}): Promise<{
+  name: string;
+  section: 'clothing' | 'jewelry';
+  category: string;
+  colorName: string;
+  colorSwatch: string;
+  material: string;
+  cutTags: string[];
+  seasons: string[];
+  occasions: string[];
+  flatlayPrompt: string;
+  provider: string;
+}> {
+  return postJsonStrict('/api/ai/item-enrich', params);
+}
+
+/**
+ * OpenGraph Shop-Link-Import über Worker.
  */
 export async function importShopUrlMetadata(url: string): Promise<{
   ok: boolean;
@@ -184,55 +420,20 @@ export async function importShopUrlMetadata(url: string): Promise<{
   price?: string;
   message?: string;
 }> {
-  const remote = await postJson<{
-    ok: boolean;
-    blocked?: boolean;
-    title?: string;
-    brand?: string;
-    image?: string;
-    price?: string;
-    message?: string;
-  }>('/api/import/opengraph', { url });
-
-  if (remote) return remote;
-
-  // Lokaler Fallback für Offline/Dev-Demo
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.replace(/^www\./, '');
-    const brandMap: Record<string, string> = {
-      'zara.com': 'Zara',
-      'shop.mango.com': 'Mango',
-      'mango.com': 'Mango',
-      'zalando.de': 'Zalando',
-      'massimodutti.com': 'Massimo Dutti',
-      'douglas.de': 'Douglas',
-    };
-    const brand = brandMap[host] || host.split('.')[0];
-    if (host.includes('zara.com')) {
-      return {
-        ok: false,
-        blocked: true,
-        brand,
-        message:
-          'Zara lässt direkte Link-Imports leider nicht zu. Mach kurz einen Screenshot der Seite und nutze den Foto-Scan — wir schneiden das Teil sofort sauber aus.',
-      };
-    }
-    return {
-      ok: true,
-      brand: brand.charAt(0).toUpperCase() + brand.slice(1),
-      title: `Importiertes Teil (${brand})`,
-    };
+    return await postJsonStrict('/api/import/opengraph', { url }, 12000);
   } catch {
     return {
       ok: false,
-      message: 'Das sieht noch nicht nach einem gültigen Shop-Link aus (z. B. https://shop.mango.com/...).',
+      blocked: true,
+      message:
+        'Shop-Seite aktuell nicht direkt erreichbar. Mach einfach einen Screenshot und lade ihn über den KI-Foto-Scan hoch.',
     };
   }
 }
 
 /**
- * On-Demand Virtuelle Anprobe (2D-VTON) via Worker (@gradio/client IDM-VTON -> CatVTON oder eigener ComfyUI-Endpoint).
+ * On-Demand Virtuelle Anprobe (2D-VTON) via Worker.
  */
 export async function requestVirtualTryOn(params: {
   outfitId: string;
@@ -248,19 +449,13 @@ export async function requestVirtualTryOn(params: {
   provider?: string;
   fallbackReason?: string;
 }> {
-  const remote = await postJson<{
-    ok: boolean;
-    imageUrl?: string;
-    provider?: string;
-    fallbackReason?: string;
-  }>('/api/vton/render', params, 25000);
-
-  if (remote) return remote;
-
-  // Ehrlicher Fallback, wenn kein Worker/HF-Space erreichbar ist
-  return {
-    ok: false,
-    fallbackReason:
-      'Die Live-Anprobe ist im Demo-Modus gerade im Standby. Bis dahin siehst du deine hochauflösende Studio-Collage — sobald die Anprobe verbunden oder dein eigener Endpoint aktiv ist, wird dein Twin live gerendert.',
-  };
+  try {
+    return await postJsonStrict('/api/vton/render', params, 28000);
+  } catch {
+    return {
+      ok: false,
+      fallbackReason:
+        'Die Live-Anprobe ist aktuell nicht erreichbar. Du siehst solange deine Studio-Collage.',
+    };
+  }
 }
