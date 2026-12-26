@@ -226,52 +226,75 @@ export async function callVisionJson<T extends Record<string, unknown>>(
   const maxTokens = params.maxTokens ?? 1600;
   const errors: string[] = [];
 
-  // 1. Primary: Groq Multimodal Vision (`qwen/qwen3.8-27b`)
+  // 1. Primary: Groq Multimodal Vision (`qwen/qwen3.8-27b`, bis zu 3 Retries bei temporärem Fehler/429/JSON)
   if (env.GROQ_API_KEY) {
-    try {
-      const res = await fetch(GROQ_CHAT_URL, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.GROQ_API_KEY}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'Leora-Worker/1.0',
-        },
-        body: JSON.stringify({
-          model: GROQ_FALLBACK_SECONDARY,
-          temperature: 0.15,
-          max_tokens: maxTokens,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: params.systemPrompt },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: params.userText },
-                { type: 'image_url', image_url: { url: params.imageDataUrl } },
-              ],
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
+    const maxAttempts = 4; // 1 Versuch + 3 Retries
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const res = await fetch(GROQ_CHAT_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.GROQ_API_KEY}`,
+            'Content-Type': 'application/json',
+            'User-Agent': 'Leora-Worker/1.0',
+          },
+          body: JSON.stringify({
+            model: GROQ_FALLBACK_SECONDARY,
+            temperature: 0.15,
+            max_tokens: maxTokens,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: params.systemPrompt },
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: params.userText },
+                  { type: 'image_url', image_url: { url: params.imageDataUrl } },
+                ],
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
 
-      if (res.ok) {
-        const json = (await res.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const parsed = safeJsonParse(json.choices?.[0]?.message?.content);
-        if (parsed) {
-          return { data: parsed as T, provider: `groq-vision:${GROQ_FALLBACK_SECONDARY}` };
+        if (res.ok) {
+          const json = (await res.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const parsed = safeJsonParse(json.choices?.[0]?.message?.content);
+          if (parsed) {
+            return { data: parsed as T, provider: `groq-vision:${GROQ_FALLBACK_SECONDARY}` };
+          }
+          if (attempt < maxAttempts - 1) {
+            await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+            continue;
+          }
+          errors.push(`groq-vision(${GROQ_FALLBACK_SECONDARY}): invalid JSON`);
+          break;
         }
-        errors.push(`groq-vision(${GROQ_FALLBACK_SECONDARY}): invalid JSON`);
-      } else {
+
         const errDetail = await extractHttpErrorMessage(res);
+        const retryable = res.status === 429 || res.status >= 500 || res.status === 408;
+        if (retryable && attempt < maxAttempts - 1) {
+          const retryAfterSec = Number(res.headers.get('retry-after'));
+          const waitMs =
+            Number.isFinite(retryAfterSec) && retryAfterSec > 0
+              ? Math.min(3000, Math.round(retryAfterSec * 1000))
+              : 550 * (attempt + 1);
+          await new Promise((r) => setTimeout(r, waitMs));
+          continue;
+        }
         errors.push(
           `groq-vision(${GROQ_FALLBACK_SECONDARY}): HTTP ${res.status}${errDetail ? ` (${errDetail})` : ''}`
         );
+        break;
+      } catch (err) {
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, 550 * (attempt + 1)));
+          continue;
+        }
+        errors.push(`groq-vision(${GROQ_FALLBACK_SECONDARY}): ${String(err)}`);
       }
-    } catch (err) {
-      errors.push(`groq-vision(${GROQ_FALLBACK_SECONDARY}): ${String(err)}`);
     }
   }
 

@@ -119,6 +119,8 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
   const [flatlayImage, setFlatlayImage] = useState<string | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [classifying, setClassifying] = useState(false);
+  const [classifyAttempt, setClassifyAttempt] = useState(1);
+  const [lastFileName, setLastFileName] = useState<string | undefined>(undefined);
   const [autoClassified, setAutoClassified] = useState(false);
   const [classifyHint, setClassifyHint] = useState<string | null>(null);
   const [showManualFields, setShowManualFields] = useState(false);
@@ -165,6 +167,8 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
   const resetFlatlayForm = () => {
     setFlatlayImage(null);
     setClassifying(false);
+    setClassifyAttempt(1);
+    setLastFileName(undefined);
     setAutoClassified(false);
     setClassifyHint(null);
     setShowManualFields(false);
@@ -221,30 +225,19 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
     }
   };
 
-  const handleFlatlayFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageBusy(true);
+  const runAutoClassifyWithRetries = async (dataUrl: string, fileName?: string) => {
+    setClassifying(true);
     setAutoClassified(false);
     setClassifyHint(null);
     setShowManualFields(false);
 
-    try {
-      const compressed = await compressToWebP(file);
-      const dataUrl = await fileToDataUrl(compressed);
-      setFlatlayImage(dataUrl);
+    const compactForVision = await prepareImageForVton(dataUrl, 504);
+    const maxAttempts = 4; // 1 Versuch + 3 Retries
 
-      // Sofortige lokale Farberkennung als direkter Startwert
-      const detectedColor = await extractDominantGarmentColor(dataUrl);
-      setColorName(detectedColor.name);
-      setColorSwatch(detectedColor.swatch);
-      setImageBusy(false);
-
-      // Automatische Zuordnung aus den sichtbaren Bildinfos (OHNE Bildgenerierung)
-      setClassifying(true);
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      setClassifyAttempt(attempt);
       try {
-        const compactForVision = await prepareImageForVton(dataUrl, 504);
-        const { item } = await classifyFlatlayPhotoAI(compactForVision, file.name);
+        const { item } = await classifyFlatlayPhotoAI(compactForVision, fileName);
 
         setSection(item.section);
         setCategory(item.category as ClothingCategory | JewelryCategory);
@@ -271,14 +264,45 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
           item.occasions.length > 0 ? (item.occasions as Occasion[]) : ['Alltag']
         );
         setAutoClassified(true);
-      } catch {
-        setClassifyHint(
-          'Automatische Zuordnung pausiert gerade — Hauptfarbe wurde lokal erkannt, Details kannst du kurz prüfen.'
-        );
-        setShowManualFields(true);
-      } finally {
         setClassifying(false);
+        return;
+      } catch {
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 700 * attempt));
+          continue;
+        }
       }
+    }
+
+    setClassifying(false);
+    setClassifyHint(
+      'Automatische Zuordnung war nach 3 Wiederholungen nicht erreichbar — Farbe wurde lokal erkannt.'
+    );
+    setShowManualFields(true);
+  };
+
+  const handleFlatlayFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageBusy(true);
+    setAutoClassified(false);
+    setClassifyHint(null);
+    setShowManualFields(false);
+    setLastFileName(file.name);
+
+    try {
+      const compressed = await compressToWebP(file);
+      const dataUrl = await fileToDataUrl(compressed);
+      setFlatlayImage(dataUrl);
+
+      // Sofortige lokale Farberkennung als direkter Startwert
+      const detectedColor = await extractDominantGarmentColor(dataUrl);
+      setColorName(detectedColor.name);
+      setColorSwatch(detectedColor.swatch);
+      setImageBusy(false);
+
+      // Automatische Zuordnung aus den sichtbaren Bildinfos (OHNE Bildgenerierung, inkl. 3x Retry)
+      await runAutoClassifyWithRetries(dataUrl, file.name);
     } catch {
       setImageBusy(false);
       showToast('Bild konnte nicht geladen werden.');
@@ -668,14 +692,29 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                 {classifying && (
                   <div className="surface-satin rounded-2xl p-3.5 flex items-center gap-2.5 text-[12px]">
                     <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: 'var(--accent-gold)' }} />
-                    <span>Ordnet Kategorie, Farbe, Material & Saison automatisch zu…</span>
+                    <span>
+                      Ordnet Kategorie, Farbe, Material & Saison automatisch zu…
+                      {classifyAttempt > 1 ? ` (Versuch ${classifyAttempt}/4)` : ''}
+                    </span>
                   </div>
                 )}
 
                 {classifyHint && !classifying && (
-                  <div className="surface-satin rounded-2xl p-3 flex items-start gap-2 text-[12px]">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-gold)' }} />
-                    <span style={{ color: 'var(--text-on-dark-secondary)' }}>{classifyHint}</span>
+                  <div className="surface-satin rounded-2xl p-3 space-y-2 text-[12px]">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-gold)' }} />
+                      <span style={{ color: 'var(--text-on-dark-secondary)' }}>{classifyHint}</span>
+                    </div>
+                    {flatlayImage && (
+                      <button
+                        type="button"
+                        onClick={() => runAutoClassifyWithRetries(flatlayImage, lastFileName)}
+                        className="text-[11px] font-semibold underline"
+                        style={{ color: 'var(--accent-gold)' }}
+                      >
+                        Automatische Zuordnung erneut versuchen
+                      </button>
+                    )}
                   </div>
                 )}
 
