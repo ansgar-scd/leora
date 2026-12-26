@@ -14,6 +14,7 @@ import {
   runOutfitHarmony,
   runPerfumeEnrich,
   runPerfumeMatch,
+  runSingleFlatlayClassify,
   runStylistReasoning,
   runWardrobeAnalyze,
   transcribeAudioGroq,
@@ -164,6 +165,23 @@ app.post('/api/ai/wardrobe-analyze', async (c) => {
     const { imageDataUrl } = (await c.req.json()) as { imageDataUrl?: string };
     if (!imageDataUrl) return c.json({ error: 'imageDataUrl fehlt' }, 400);
     const result = await runWardrobeAnalyze(c.env, imageDataUrl);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: String(err) }, 503);
+  }
+});
+
+/**
+ * 4b. Automatische Zuordnung eines einzelnen Flatlays (1 Produkt pro Bild, ohne Bildgenerierung)
+ */
+app.post('/api/ai/classify-flatlay', async (c) => {
+  try {
+    const { imageDataUrl, filenameHint } = (await c.req.json()) as {
+      imageDataUrl?: string;
+      filenameHint?: string;
+    };
+    if (!imageDataUrl) return c.json({ error: 'imageDataUrl fehlt' }, 400);
+    const result = await runSingleFlatlayClassify(c.env, imageDataUrl, filenameHint);
     return c.json(result);
   } catch (err) {
     return c.json({ error: String(err) }, 503);

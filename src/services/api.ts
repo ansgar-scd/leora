@@ -207,6 +207,22 @@ export async function analyzeWardrobePhotoAI(
   );
 }
 
+export type ClassifiedFlatlayDTO = Omit<DetectedWardrobeItemDTO, 'flatlayPrompt'>;
+
+/**
+ * 4b. Automatische Zuordnung eines einzelnen Flatlays (1 Produkt pro Bild, ohne Bildgenerierung).
+ */
+export async function classifyFlatlayPhotoAI(
+  imageDataUrl: string,
+  filenameHint?: string
+): Promise<{ item: ClassifiedFlatlayDTO; provider: string }> {
+  return postJsonStrict<{ item: ClassifiedFlatlayDTO; provider: string }>(
+    '/api/ai/classify-flatlay',
+    { imageDataUrl, filenameHint },
+    25000
+  );
+}
+
 /**
  * 5. KI-Studio-Flatlay-Generator für ein erkanntes Teil.
  */

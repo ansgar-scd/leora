@@ -287,7 +287,7 @@ export async function callVisionJson<T extends Record<string, unknown>>(
   // 2. Fallback: Cloudflare Workers AI Multimodal Vision (leichteres Modell zuerst, Abbruch bei 4006-Kontingent)
   if (env.AI) {
     const cfVisionModels = [
-      { id: CF_VISION_LIGHT_MODEL, label: 'cf-vision-llama' },
+      { id: CF_VISION_LIGHT_MODEL, label: 'cf-vision-gemma' },
       { id: CF_VISION_FALLBACK_MODEL, label: 'cf-vision-mistral' },
     ];
     for (const model of cfVisionModels) {
@@ -612,6 +612,83 @@ export async function runWardrobeAnalyze(
     .filter((i): i is DetectedWardrobeItem => Boolean(i));
 
   return { items, provider };
+}
+
+/**
+ * 4b. Automatische Zuordnung eines einzelnen hochgeladenen Flatlay-Bildes (1 Produkt pro Bild,
+ *     OHNE Bildgenerierung und OHNE Ausschneiden — liest ausschließlich sichtbare Infos).
+ */
+export async function runSingleFlatlayClassify(
+  env: Env,
+  imageDataUrl: string,
+  filenameHint?: string
+): Promise<{ item: Omit<DetectedWardrobeItem, 'flatlayPrompt'>; provider: string }> {
+  const systemPrompt = [
+    'Du bist eine präzise Fashion-Katalogisierungs-KI für die Garderoben-App Leora (Deutsch).',
+    'Das Foto zeigt EIN einzelnes Produkt (Flatlay / Produktfoto). Ordne es ausschließlich anhand der klar sichtbaren Merkmale automatisch ein.',
+    'STRIKTE REGELN:',
+    '- Halluziniere KEINE Marke: nutze "Eigenes Teil", außer ein Markenname/Logo ist klar lesbar.',
+    '- Bestimme Hauptfarbe & colorSwatch direkt am Produkt (nicht am Hintergrund).',
+    `Erlaubte clothing-Kategorien: ${VALID_CLOTHING_CATEGORIES.join(', ')}`,
+    `Erlaubte jewelry-Kategorien: ${VALID_JEWELRY_CATEGORIES.join(', ')}`,
+    `Erlaubte cutTags: ${VALID_CUT_TAGS.join(', ')}`,
+    `Erlaubte seasons: ${VALID_SEASONS.join(', ')}`,
+    `Erlaubte occasions: ${VALID_OCCASIONS.join(', ')}`,
+    `Erlaubte metalStyle (nur für jewelry): ${VALID_METAL_STYLES.join(', ')}`,
+    'Antworte AUSSCHLIESSLICH als kompaktes JSON:',
+    '{"name":"Präziser deutscher Produktname","section":"clothing","category":"Oberteile","brand":"Eigenes Teil","colorName":"Schwarz","colorSwatch":"#1A181B","material":"Satin","cutTags":["Tailliert"],"seasons":["Frühling","Herbst"],"occasions":["Alltag","Date Night"],"metalStyle":null}',
+  ].join('\n');
+
+  try {
+    const { data, provider } = await callVisionJson<Record<string, unknown>>(env, {
+      systemPrompt,
+      userText: filenameHint
+        ? `Klassifiziere dieses einzelne Produktfoto präzise im JSON-Format (Dateiname als optionaler Hinweis: ${filenameHint}).`
+        : 'Klassifiziere dieses einzelne Produktfoto präzise im JSON-Format.',
+      imageDataUrl,
+      maxTokens: 450,
+    });
+
+    const normalized = normalizeDetectedItem({
+      ...data,
+      brand: data.brand && String(data.brand).toLowerCase() !== 'unbekannt' ? data.brand : 'Eigenes Teil',
+    });
+
+    if (normalized) {
+      const { flatlayPrompt: _unused, ...item } = normalized;
+      return { item, provider };
+    }
+    throw new Error('Ungültige Klassifizierungs-Antwort');
+  } catch (visionErr) {
+    // Falls Vision-KI temporär ausfällt, prüfe ob ein sprechender Dateiname vorliegt (Text-KI verbraucht 0 CF-Neurons)
+    const cleanedHint = (filenameHint || '')
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .trim();
+    const looksGeneric =
+      !cleanedHint ||
+      /^(img|dsc|pxl|photo|image|screenshot|bildschirmfoto|wa|vid|file)[\s0-9-]*$/i.test(cleanedHint) ||
+      /^[0-9a-f\s-]+$/i.test(cleanedHint);
+
+    if (!looksGeneric && cleanedHint.length >= 4) {
+      const { data, provider } = await callAiJson<Record<string, unknown>>(env, {
+        systemPrompt,
+        userPrompt: `Klassifiziere dieses einzelne Kleidungsstück/Accessoire anhand seines Dateinamens: "${cleanedHint}"`,
+        temperature: 0.15,
+        maxTokens: 350,
+      });
+      const normalized = normalizeDetectedItem({
+        ...data,
+        brand: data.brand && String(data.brand).toLowerCase() !== 'unbekannt' ? data.brand : 'Eigenes Teil',
+      });
+      if (normalized) {
+        const { flatlayPrompt: _unused, ...item } = normalized;
+        return { item, provider: `${provider}-filename` };
+      }
+    }
+
+    throw visionErr;
+  }
 }
 
 /**

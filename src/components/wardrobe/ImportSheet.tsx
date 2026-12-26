@@ -11,10 +11,12 @@ import {
   Plus,
   Search,
   Loader2,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { compressToWebP, fileToDataUrl } from '../../services/imagePipeline';
+import { compressToWebP, fileToDataUrl, prepareImageForVton } from '../../services/imagePipeline';
 import { extractDominantGarmentColor } from '../../services/color';
 import {
+  classifyFlatlayPhotoAI,
   importShopUrlMetadata,
   requestItemEnrichAI,
   requestPerfumeEnrichAI,
@@ -113,9 +115,14 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
   const { addWardrobeItem, addPerfume, profile, setFloatingTask, showToast } = useAppStore();
   const [mode, setMode] = useState<ImportMode>(defaultMode);
 
-  // Manueller Flatlay-Upload State (1 Produkt pro Bild, ohne Ausschneiden & ohne KI-Scan)
+  // Flatlay-Upload State (1 Produkt pro Bild, ohne Ausschneiden & ohne Bildgenerierung, aber mit Auto-Zuordnung)
   const [flatlayImage, setFlatlayImage] = useState<string | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
+  const [classifying, setClassifying] = useState(false);
+  const [autoClassified, setAutoClassified] = useState(false);
+  const [classifyHint, setClassifyHint] = useState<string | null>(null);
+  const [showManualFields, setShowManualFields] = useState(false);
+
   const [section, setSection] = useState<'clothing' | 'jewelry'>('clothing');
   const [category, setCategory] = useState<ClothingCategory | JewelryCategory>('Oberteile');
   const [itemName, setItemName] = useState('');
@@ -157,6 +164,10 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
 
   const resetFlatlayForm = () => {
     setFlatlayImage(null);
+    setClassifying(false);
+    setAutoClassified(false);
+    setClassifyHint(null);
+    setShowManualFields(false);
     setSection('clothing');
     setCategory('Oberteile');
     setItemName('');
@@ -214,19 +225,64 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setImageBusy(true);
+    setAutoClassified(false);
+    setClassifyHint(null);
+    setShowManualFields(false);
+
     try {
       const compressed = await compressToWebP(file);
       const dataUrl = await fileToDataUrl(compressed);
       setFlatlayImage(dataUrl);
 
-      // Lokale Farberkennung im Browser (0 KI-Aufrufe, sofort änderbar)
-      const detected = await extractDominantGarmentColor(dataUrl);
-      setColorName(detected.name);
-      setColorSwatch(detected.swatch);
+      // Sofortige lokale Farberkennung als direkter Startwert
+      const detectedColor = await extractDominantGarmentColor(dataUrl);
+      setColorName(detectedColor.name);
+      setColorSwatch(detectedColor.swatch);
+      setImageBusy(false);
+
+      // Automatische Zuordnung aus den sichtbaren Bildinfos (OHNE Bildgenerierung)
+      setClassifying(true);
+      try {
+        const compactForVision = await prepareImageForVton(dataUrl, 504);
+        const { item } = await classifyFlatlayPhotoAI(compactForVision, file.name);
+
+        setSection(item.section);
+        setCategory(item.category as ClothingCategory | JewelryCategory);
+        setItemName(item.name);
+        setBrand(item.brand === 'Eigenes Teil' ? '' : item.brand);
+        setSize(
+          item.section === 'jewelry'
+            ? 'One Size'
+            : item.category === 'Schuhe'
+              ? profile.shoeSizeRange || '40'
+              : profile.clothingSize || 'S'
+        );
+        setColorName(item.colorName);
+        setColorSwatch(item.colorSwatch);
+        setMaterial(item.material);
+        if (item.metalStyle) {
+          setMetalStyle(item.metalStyle as MetalStyle);
+        }
+        setSelectedCuts((item.cutTags as CutTag[]) || []);
+        setSelectedSeasons(
+          item.seasons.length > 0 ? (item.seasons as Season[]) : ['Frühling', 'Herbst']
+        );
+        setSelectedOccasions(
+          item.occasions.length > 0 ? (item.occasions as Occasion[]) : ['Alltag']
+        );
+        setAutoClassified(true);
+      } catch {
+        setClassifyHint(
+          'Automatische Zuordnung pausiert gerade — Hauptfarbe wurde lokal erkannt, Details kannst du kurz prüfen.'
+        );
+        setShowManualFields(true);
+      } finally {
+        setClassifying(false);
+      }
     } catch {
+      setImageBusy(false);
       showToast('Bild konnte nicht geladen werden.');
     } finally {
-      setImageBusy(false);
       e.target.value = '';
     }
   };
@@ -436,9 +492,9 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
               </Drawer.Title>
               <Drawer.Description className="text-[12px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
                 {mode === 'menu'
-                  ? '1 Produkt pro Flatlay-Bild · direkt & verlustfrei für Try-On'
+                  ? '1 Produkt pro Flatlay-Bild · automatische Einordnung, ohne Bildgenerierung'
                   : mode === 'flatlay'
-                    ? 'Ohne Ausschneiden & ohne KI-Kontingent — dein Foto bleibt 1:1 original'
+                    ? 'Originalbild bleibt 1:1 erhalten · wird automatisch aus dem Foto zugeordnet'
                     : mode === 'link'
                       ? 'Produktbild & Details direkt aus dem Shop übernehmen'
                       : 'Aus dem Katalog wählen oder per Name anlegen'}
@@ -484,7 +540,7 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                     id: 'flatlay' as const,
                     Icon: ImagePlus,
                     title: 'Flatlay hochladen (1 Produkt pro Bild)',
-                    desc: 'Manuell aus Galerie oder Kamera — kein Ausschneiden, kein KI-Verbrauch. Dein Originalbild dient 1:1 als Basis fürs Try-On.',
+                    desc: 'Foto aus Galerie oder Kamera — Kategorie, Farbe, Material & Saison werden automatisch erkannt, ohne Bildgenerierung.',
                   },
                   {
                     id: 'link' as const,
@@ -609,6 +665,69 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                   </div>
                 )}
 
+                {classifying && (
+                  <div className="surface-satin rounded-2xl p-3.5 flex items-center gap-2.5 text-[12px]">
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: 'var(--accent-gold)' }} />
+                    <span>Ordnet Kategorie, Farbe, Material & Saison automatisch zu…</span>
+                  </div>
+                )}
+
+                {classifyHint && !classifying && (
+                  <div className="surface-satin rounded-2xl p-3 flex items-start gap-2 text-[12px]">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-gold)' }} />
+                    <span style={{ color: 'var(--text-on-dark-secondary)' }}>{classifyHint}</span>
+                  </div>
+                )}
+
+                {flatlayImage && autoClassified && !classifying && (
+                  <div className="surface-satin rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mb-1"
+                          style={{ color: 'var(--accent-gold)' }}
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          Automatisch zugeordnet
+                        </span>
+                        <p className="text-[15px] font-semibold leading-snug truncate">
+                          {itemName || `${colorName} ${category}`}
+                        </p>
+                        <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-on-dark-secondary)' }}>
+                          {category} · {material || (section === 'jewelry' ? metalStyle : 'Textil')} · Gr. {size}
+                        </p>
+                      </div>
+                      <span
+                        className="w-5 h-5 rounded-full shrink-0 border border-white/25 mt-1"
+                        style={{ backgroundColor: colorSwatch }}
+                        title={colorName}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]" style={{ color: 'var(--text-on-dark-secondary)' }}>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#3A0B14]">{colorName}</span>
+                      {selectedCuts.slice(0, 2).map((c) => (
+                        <span key={c} className="px-2.5 py-0.5 rounded-full bg-[#3A0B14]">
+                          {c}
+                        </span>
+                      ))}
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#3A0B14]">
+                        {selectedSeasons.join(', ')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowManualFields((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold pt-0.5"
+                      style={{ color: 'var(--accent-gold)' }}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      {showManualFields ? 'Details einklappen' : 'Details optional anpassen'}
+                    </button>
+                  </div>
+                )}
+
+                {flatlayImage && !classifying && (!autoClassified || showManualFields) && (
+                  <div className="space-y-3.5">
                 {/* Bereich: Kleidung vs Schmuck */}
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full surface-satin">
                   {(
@@ -863,28 +982,36 @@ export const ImportSheet: React.FC<ImportSheetProps> = ({
                     })}
                   </div>
                 </div>
+                  </div>
+                )}
 
                 {/* Speichern Buttons */}
-                <div className="space-y-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={!flatlayImage || savingItem}
-                    onClick={() => handleSaveManualFlatlay(false)}
-                    className="btn-gold w-full py-3.5 rounded-full text-[14px] flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    <Check className="w-4 h-4" />
-                    {savingItem ? 'Wird gespeichert…' : 'Im Schrank speichern'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!flatlayImage || savingItem}
-                    onClick={() => handleSaveManualFlatlay(true)}
-                    className="w-full py-2.5 rounded-full text-[12px] font-semibold surface-satin disabled:opacity-45"
-                    style={{ color: 'var(--text-on-dark-primary)' }}
-                  >
-                    Speichern & direkt nächstes Flatlay hochladen
-                  </button>
-                </div>
+                {flatlayImage && (
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={classifying || savingItem}
+                      onClick={() => handleSaveManualFlatlay(false)}
+                      className="btn-gold w-full py-3.5 rounded-full text-[14px] flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <Check className="w-4 h-4" />
+                      {savingItem
+                        ? 'Wird gespeichert…'
+                        : classifying
+                          ? 'Wird zugeordnet…'
+                          : 'Im Schrank speichern'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={classifying || savingItem}
+                      onClick={() => handleSaveManualFlatlay(true)}
+                      className="w-full py-2.5 rounded-full text-[12px] font-semibold surface-satin disabled:opacity-45"
+                      style={{ color: 'var(--text-on-dark-primary)' }}
+                    >
+                      Speichern & direkt nächstes Flatlay hochladen
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
