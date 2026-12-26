@@ -32,7 +32,9 @@ app.get('/api/health', (c) =>
     app: c.env.APP_NAME || 'Leora',
     aiPrimary: 'NVIDIA NIM (nemotron-3.5-super-vl-120b)',
     aiFallback: 'Groq (gpt-oss-120b / qwen3.8-27b)',
-    flatlayEngine: 'Cloudflare Workers AI (flux-2-klein-9b, Referenzbild)',
+    tryOnEngine: 'Cloudflare Workers AI (flux-2-klein-9b, Bild+Text-zu-Bild)',
+    imageFallback: 'Pollinations.ai',
+    wardrobeImport: 'Manual single-product flatlays',
   })
 );
 

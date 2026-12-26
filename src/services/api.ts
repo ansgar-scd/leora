@@ -434,13 +434,21 @@ export async function importShopUrlMetadata(url: string): Promise<{
       ok: false,
       blocked: true,
       message:
-        'Shop-Seite aktuell nicht direkt erreichbar. Mach einfach einen Screenshot und lade ihn über den KI-Foto-Scan hoch.',
+        'Shop-Seite aktuell nicht direkt erreichbar. Speichere einfach das Produktbild und lade es manuell als Flatlay hoch.',
     };
   }
 }
 
+export interface VtonGarmentPayload {
+  image: string;
+  name: string;
+  category: string;
+  colorName?: string;
+  material?: string;
+}
+
 /**
- * On-Demand Virtuelle Anprobe (2D-VTON) via Worker.
+ * On-Demand Virtuelle Anprobe (Bild+Text-zu-Bild VTON via FLUX.2 klein-9b + Pollinations.ai Fallback).
  */
 export async function requestVirtualTryOn(params: {
   outfitId: string;
@@ -449,6 +457,15 @@ export async function requestVirtualTryOn(params: {
   includeJewelry: boolean;
   twinImage: string;
   garmentImages: string[];
+  garments?: VtonGarmentPayload[];
+  profileSummary?: {
+    heightCm?: number;
+    clothingSize?: string;
+    bodyType?: string;
+    hairColor?: string;
+    skinTone?: string;
+  };
+  forceRefresh?: boolean;
   comfyuiEndpoint?: string;
 }): Promise<{
   ok: boolean;
@@ -457,7 +474,7 @@ export async function requestVirtualTryOn(params: {
   fallbackReason?: string;
 }> {
   try {
-    return await postJsonStrict('/api/vton/render', params, 28000);
+    return await postJsonStrict('/api/vton/render', params, 45000);
   } catch {
     return {
       ok: false,

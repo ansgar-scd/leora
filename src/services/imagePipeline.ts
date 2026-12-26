@@ -264,3 +264,33 @@ export async function trimDeadBorders(dataUrl: string): Promise<string> {
     return dataUrl;
   }
 }
+
+/**
+ * Bereitet Personen- oder Kleidungs-Flatlay-Bilder für das Bild+Text-zu-Bild Try-On-Modell
+ * (`@cf/black-forest-labs/flux-2-klein-9b`) vor:
+ * - Rastert auch SVG-Fallback-Grafiken oder transparente PNGs sauber auf reinem weißem Studio-Grund
+ * - Skaliert strikt unter 512x512 px (max. 504 px Kantenlänge), wie von FLUX.2 Multi-Reference gefordert.
+ */
+export async function prepareImageForVton(imageSrc: string, maxDim = 504): Promise<string> {
+  try {
+    const img = await loadImage(imageSrc);
+    const natW = img.naturalWidth || 504;
+    const natH = img.naturalHeight || 504;
+    const scale = Math.min(1, maxDim / Math.max(natW, natH));
+    const w = Math.max(64, Math.round(natW * scale));
+    const h = Math.max(64, Math.round(natH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return imageSrc;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } catch {
+    return imageSrc;
+  }
+}

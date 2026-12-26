@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Check, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Sparkles, Check, AlertCircle, ShieldCheck, RefreshCw } from 'lucide-react';
 import { db } from '../../db/database';
 import { requestVirtualTryOn } from '../../services/api';
+import { prepareImageForVton } from '../../services/imagePipeline';
 import { STUDIO_ART } from '../../data/studioArt';
 import { useAppStore } from '../../store/useAppStore';
 import { OutfitCollage } from '../outfits/OutfitCollage';
@@ -18,6 +19,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
   const [includeJewelry, setIncludeJewelry] = useState(true);
   const [rendering, setRendering] = useState(false);
   const [cachedImage, setCachedImage] = useState<string | null>(null);
+  const [providerLabel, setProviderLabel] = useState<string | null>(null);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [savedToLookbook, setSavedToLookbook] = useState(false);
 
@@ -36,6 +38,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
     db.vtonCache.get(cacheKey).then((entry) => {
       if (active) {
         setCachedImage(entry?.resultImage ?? null);
+        setProviderLabel(entry?.provider ?? null);
       }
     });
     return () => {
@@ -48,13 +51,32 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
       ? profile.twinFrontImage || STUDIO_ART.twinSilhouetteFront
       : profile.twinBackImage || STUDIO_ART.twinSilhouetteBack;
 
-  const handleStartTryOn = async () => {
+  const handleStartTryOn = async (forceRefresh = false) => {
     setRendering(true);
     setFallbackNotice(null);
     setFloatingTask({
       id: `vton-${cacheKey}`,
+      label: 'Person & Flatlays werden für Try-On vorbereitet…',
+      progress: 25,
+    });
+
+    const [preparedTwin, preparedGarments] = await Promise.all([
+      prepareImageForVton(twinBase, 504),
+      Promise.all(
+        outfitItems.map(async (item) => ({
+          image: await prepareImageForVton(item.studioImage, 504),
+          name: item.name,
+          category: item.category,
+          colorName: item.colorName,
+          material: item.material,
+        }))
+      ),
+    ]);
+
+    setFloatingTask({
+      id: `vton-${cacheKey}`,
       label: 'Deine Anprobe wird erstellt…',
-      progress: 35,
+      progress: 60,
     });
 
     const result = await requestVirtualTryOn({
@@ -62,8 +84,17 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
       view,
       includeCoat,
       includeJewelry,
-      twinImage: twinBase,
-      garmentImages: outfitItems.map((i) => i.studioImage),
+      twinImage: preparedTwin,
+      garmentImages: preparedGarments.map((g) => g.image),
+      garments: preparedGarments,
+      profileSummary: {
+        heightCm: profile.heightCm,
+        clothingSize: profile.clothingSize,
+        bodyType: profile.bodyType,
+        hairColor: profile.hairColor,
+        skinTone: profile.skinTone,
+      },
+      forceRefresh,
       comfyuiEndpoint: profile.comfyuiEndpoint || undefined,
     });
 
@@ -80,6 +111,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
         createdAt: new Date().toISOString(),
       });
       setCachedImage(result.imageUrl);
+      setProviderLabel(result.provider || 'vton');
       setFloatingTask({
         id: `vton-done-${cacheKey}`,
         label: 'Anprobe fertig ✓',
@@ -173,6 +205,33 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
               alt="Digitaler Twin Anprobe"
               className="w-full h-full object-contain"
             />
+            {cachedImage && !rendering && (
+              <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                {providerLabel?.includes('pollinations') && (
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: 'rgba(58, 11, 20, 0.85)',
+                      color: 'var(--accent-gold)',
+                    }}
+                  >
+                    Pollinations Fallback
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleStartTryOn(true)}
+                  className="tap-scale px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1"
+                  style={{
+                    backgroundColor: 'rgba(58, 11, 20, 0.85)',
+                    color: 'var(--text-on-dark-primary)',
+                  }}
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Neu
+                </button>
+              </div>
+            )}
             {rendering && (
               <div className="absolute inset-0 shimmer-overlay flex items-end justify-center pb-5">
                 <span
@@ -190,7 +249,7 @@ export const VirtualTryOnModule: React.FC<VirtualTryOnModuleProps> = ({ outfit }
               <div className="absolute bottom-3 inset-x-3 flex justify-center">
                 <button
                   type="button"
-                  onClick={handleStartTryOn}
+                  onClick={() => handleStartTryOn(false)}
                   className="btn-gold px-4 py-2.5 rounded-full text-[13px] inline-flex items-center gap-2 shadow-md"
                 >
                   <Sparkles className="w-4 h-4" />

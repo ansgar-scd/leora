@@ -1,4 +1,5 @@
 import type { Env } from './types';
+import { generatePollinationsImage } from './pollinations';
 
 const NVIDIA_CHAT_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions';
@@ -6,6 +7,7 @@ const NVIDIA_PRIMARY_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 const GROQ_FALLBACK_PRIMARY = 'openai/gpt-oss-120b';
 const GROQ_FALLBACK_SECONDARY = 'qwen/qwen3.8-27b';
 const CF_TEXT_SAFETY_MODEL = '@cf/qwen/qwen3.8-27b';
+const CF_VISION_LIGHT_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 const CF_VISION_FALLBACK_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 
 const VALID_CLOTHING_CATEGORIES = [
@@ -208,8 +210,8 @@ export async function callAiJson<T extends Record<string, unknown>>(
 
 /**
  * Kern-Helper für Vision-JSON-Analysen:
- * Priorität 1: NVIDIA NIM Vision (`nvidia/nemotron-3.5-super-vl-120b-a12b`)
- * Priorität 2: Cloudflare Workers AI Vision (`@cf/mistralai/mistral-small-3.1-24b-instruct`)
+ * Priorität 1: NVIDIA NIM Vision (`nvidia/nemotron-3.5-super-vl-120b-a12b`, inkl. 1 Retry bei 503/429)
+ * Priorität 2: Cloudflare Workers AI Vision (`llama-3.2-11b-vision-instruct` -> `mistral-small-3.1-24b-instruct`)
  */
 export async function callVisionJson<T extends Record<string, unknown>>(
   env: Env,
@@ -223,21 +225,74 @@ export async function callVisionJson<T extends Record<string, unknown>>(
   const maxTokens = params.maxTokens ?? 1600;
   const errors: string[] = [];
 
-  // 1. Primary: NVIDIA NIM Vision
+  // 1. Primary: NVIDIA NIM Vision (mit 1 kurzem Retry bei temporärem 503/429)
   if (env.NVIDIA_NIM_API_KEY) {
-    try {
-      const res = await fetch(NVIDIA_CHAT_URL, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.NVIDIA_NIM_API_KEY}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'Leora-Worker/1.0',
-        },
-        body: JSON.stringify({
-          model: NVIDIA_PRIMARY_MODEL,
-          temperature: 0.15,
-          max_tokens: maxTokens,
-          chat_template_kwargs: { enable_thinking: false },
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(NVIDIA_CHAT_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.NVIDIA_NIM_API_KEY}`,
+            'Content-Type': 'application/json',
+            'User-Agent': 'Leora-Worker/1.0',
+          },
+          body: JSON.stringify({
+            model: NVIDIA_PRIMARY_MODEL,
+            temperature: 0.15,
+            max_tokens: maxTokens,
+            chat_template_kwargs: { enable_thinking: false },
+            messages: [
+              { role: 'system', content: params.systemPrompt },
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: params.userText },
+                  { type: 'image_url', image_url: { url: params.imageDataUrl } },
+                ],
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+
+        if (res.ok) {
+          const json = (await res.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const parsed = safeJsonParse(json.choices?.[0]?.message?.content);
+          if (parsed) {
+            return { data: parsed as T, provider: 'nvidia-nim-vision' };
+          }
+          errors.push('nvidia-nim-vision: invalid JSON');
+          break;
+        }
+
+        const errDetail = await extractHttpErrorMessage(res);
+        if ((res.status === 503 || res.status === 429) && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 500));
+          continue;
+        }
+        errors.push(`nvidia-nim-vision: HTTP ${res.status}${errDetail ? ` (${errDetail})` : ''}`);
+        break;
+      } catch (err) {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+        errors.push(`nvidia-nim-vision: ${String(err)}`);
+      }
+    }
+  }
+
+  // 2. Fallback: Cloudflare Workers AI Multimodal Vision (leichteres Modell zuerst, Abbruch bei 4006-Kontingent)
+  if (env.AI) {
+    const cfVisionModels = [
+      { id: CF_VISION_LIGHT_MODEL, label: 'cf-vision-llama' },
+      { id: CF_VISION_FALLBACK_MODEL, label: 'cf-vision-mistral' },
+    ];
+    for (const model of cfVisionModels) {
+      try {
+        const aiRes = (await env.AI.run(model.id as keyof AiModels, {
           messages: [
             { role: 'system', content: params.systemPrompt },
             {
@@ -248,60 +303,45 @@ export async function callVisionJson<T extends Record<string, unknown>>(
               ],
             },
           ],
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (res.ok) {
-        const json = (await res.json()) as {
+          max_tokens: maxTokens,
+          temperature: 0.15,
+        })) as {
+          response?: string;
           choices?: Array<{ message?: { content?: string } }>;
         };
-        const parsed = safeJsonParse(json.choices?.[0]?.message?.content);
+
+        const raw = aiRes?.choices?.[0]?.message?.content ?? aiRes?.response;
+        const parsed = safeJsonParse(raw);
         if (parsed) {
-          return { data: parsed as T, provider: 'nvidia-nim-vision' };
+          return { data: parsed as T, provider: model.label };
         }
-        errors.push('nvidia-nim-vision: invalid JSON');
-      } else {
-        errors.push(`nvidia-nim-vision: HTTP ${res.status}`);
+        errors.push(`${model.label}: invalid JSON`);
+      } catch (err) {
+        const msg = String(err);
+        errors.push(`${model.label}: ${msg}`);
+        if (/4006|neurons|allocation/i.test(msg)) {
+          break;
+        }
       }
-    } catch (err) {
-      errors.push(`nvidia-nim-vision: ${String(err)}`);
-    }
-  }
-
-  // 2. Fallback: Cloudflare Workers AI Multimodal Vision
-  if (env.AI) {
-    try {
-      const aiRes = (await env.AI.run(CF_VISION_FALLBACK_MODEL as keyof AiModels, {
-        messages: [
-          { role: 'system', content: params.systemPrompt },
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: params.userText },
-              { type: 'image_url', image_url: { url: params.imageDataUrl } },
-            ],
-          },
-        ],
-        max_tokens: maxTokens,
-        temperature: 0.15,
-      })) as {
-        response?: string;
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-
-      const raw = aiRes?.choices?.[0]?.message?.content ?? aiRes?.response;
-      const parsed = safeJsonParse(raw);
-      if (parsed) {
-        return { data: parsed as T, provider: 'cf-vision-mistral' };
-      }
-      errors.push('cf-vision-mistral: invalid JSON');
-    } catch (err) {
-      errors.push(`cf-vision-mistral: ${String(err)}`);
     }
   }
 
   throw new Error(`Vision-KI aktuell nicht erreichbar (${errors.join(' | ')})`);
+}
+
+async function extractHttpErrorMessage(res: Response): Promise<string> {
+  try {
+    const text = await res.text();
+    if (!text) return '';
+    try {
+      const parsed = JSON.parse(text) as { error?: { message?: string }; detail?: string; message?: string };
+      return String(parsed?.error?.message || parsed?.detail || parsed?.message || text).slice(0, 120);
+    } catch {
+      return text.slice(0, 120);
+    }
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -589,9 +629,6 @@ export async function generateGarmentFlatlay(
     material?: string;
   }
 ): Promise<{ imageDataUrl: string; provider: string }> {
-  if (!env.AI) {
-    throw new Error('Workers AI Binding nicht verfügbar');
-  }
   const desc = payload.flatlayPrompt.trim();
 
   // Referenzbild laden (Originalfoto oder Shop-Bild)
@@ -641,53 +678,84 @@ export async function generateGarmentFlatlay(
     const baseSeed = (h >>> 0) % 2147483000;
 
     let lastErr: unknown = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const form = new FormData();
-        form.append('prompt', prompt);
-        form.append('input_image_0', refBlob, 'reference.jpg');
-        form.append('width', '768');
-        form.append('height', '768');
-        form.append('seed', String(baseSeed + attempt));
-        const fr = new Response(form);
-        const res = (await env.AI.run(
-          '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
-          {
-            multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' },
-          } as never
-        )) as { image?: string };
-        if (res?.image) {
-          return {
-            imageDataUrl: `data:image/jpeg;base64,${res.image}`,
-            provider: 'cf-flux-2-klein-9b-ref',
-          };
+    if (env.AI) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const form = new FormData();
+          form.append('prompt', prompt);
+          form.append('input_image_0', refBlob, 'reference.jpg');
+          form.append('width', '768');
+          form.append('height', '768');
+          form.append('seed', String(baseSeed + attempt));
+          const fr = new Response(form);
+          const res = (await env.AI.run(
+            '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
+            {
+              multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' },
+            } as never
+          )) as { image?: string };
+          if (res?.image) {
+            return {
+              imageDataUrl: `data:image/jpeg;base64,${res.image}`,
+              provider: 'cf-flux-2-klein-9b-ref',
+            };
+          }
+        } catch (err) {
+          lastErr = err;
+          // Kontingent erschöpft → sofort auf Pollinations.ai Fallback wechseln
+          if (/neurons|allocation|4006/i.test(String(err))) break;
         }
-      } catch (err) {
-        lastErr = err;
-        // Kontingent erschöpft → sofort melden statt weiter zu versuchen
-        if (/neurons|allocation|4006/i.test(String(err))) break;
       }
     }
-    throw new Error(`Flatlay-Bild konnte nicht generiert werden: ${String(lastErr).slice(0, 200)}`);
+
+    // Fallback: Pollinations.ai
+    try {
+      const poll = await generatePollinationsImage(env, {
+        prompt: `Studio e-commerce flat-lay product photography of ${name} (${facts || desc}), top-down view, isolated on pure solid white #FFFFFF background, soft studio lighting, no shadows, no mannequin.`,
+        width: 768,
+        height: 768,
+        seed: baseSeed,
+        referenceImageUrls: payload.imageUrl ? [payload.imageUrl] : undefined,
+      });
+      return { imageDataUrl: poll.dataUrl, provider: poll.provider };
+    } catch (pollErr) {
+      throw new Error(
+        `Flatlay-Bild konnte nicht generiert werden (${String(lastErr || 'cf-ai').slice(0, 120)} | ${String(pollErr).slice(0, 120)})`
+      );
+    }
   }
 
-  // Ohne Referenzbild: Text-only (nur Fallback)
+  // Ohne Referenzbild: Text-only (Cloudflare Workers AI -> Pollinations.ai Fallback)
   const enforcedPrompt = [
     'Studio e-commerce flat-lay product photography, top-down view, single isolated fashion item neatly arranged flat and centered with generous white margin:',
     desc,
     'Pure solid #FFFFFF white background, even diffused studio lighting, zero shadows, no mannequin, no human body, no hands, no hanger, no text, no watermark, crisp sharp edges.',
   ].join(' ');
-  const form = new FormData();
-  form.append('prompt', enforcedPrompt);
-  form.append('width', '768');
-  form.append('height', '768');
-  const fr = new Response(form);
-  const res = (await env.AI.run(
-    '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
-    { multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' } } as never
-  )) as { image?: string };
-  if (!res?.image) throw new Error('Flatlay-Bild konnte nicht generiert werden');
-  return { imageDataUrl: `data:image/jpeg;base64,${res.image}`, provider: 'cf-flux-2-klein-9b' };
+  if (env.AI) {
+    try {
+      const form = new FormData();
+      form.append('prompt', enforcedPrompt);
+      form.append('width', '768');
+      form.append('height', '768');
+      const fr = new Response(form);
+      const res = (await env.AI.run(
+        '@cf/black-forest-labs/flux-2-klein-9b' as keyof AiModels,
+        { multipart: { body: fr.body, contentType: fr.headers.get('content-type') || '' } } as never
+      )) as { image?: string };
+      if (res?.image) {
+        return { imageDataUrl: `data:image/jpeg;base64,${res.image}`, provider: 'cf-flux-2-klein-9b' };
+      }
+    } catch {
+      // Weiter zu Pollinations.ai Fallback
+    }
+  }
+
+  const poll = await generatePollinationsImage(env, {
+    prompt: enforcedPrompt,
+    width: 768,
+    height: 768,
+  });
+  return { imageDataUrl: poll.dataUrl, provider: poll.provider };
 }
 
 /**
@@ -1134,27 +1202,40 @@ export async function generateEmbedding(env: Env, text: string): Promise<number[
 
 /**
  * 15. Frisuren- & Make-up-Mood-Visuals via Cloudflare Workers AI (`flux-1-schnell`)
+ *     mit Pollinations.ai Bildgenerierungs-Fallback.
  */
 export async function generateMoodVisual(
   env: Env,
   prompt: string
 ): Promise<Uint8Array | null> {
-  try {
-    const res = (await env.AI.run(
-      '@cf/black-forest-labs/flux-1-schnell' as keyof AiModels,
-      { prompt, steps: 4 }
-    )) as { image?: string };
+  if (env.AI) {
+    try {
+      const res = (await env.AI.run(
+        '@cf/black-forest-labs/flux-1-schnell' as keyof AiModels,
+        { prompt, steps: 4 }
+      )) as { image?: string };
 
-    if (res?.image) {
-      const bin = atob(res.image);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return bytes;
+      if (res?.image) {
+        const bin = atob(res.image);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+    } catch {
+      // Weiter zum Pollinations.ai Fallback
     }
+  }
+
+  try {
+    const poll = await generatePollinationsImage(env, {
+      prompt,
+      width: 768,
+      height: 768,
+    });
+    return poll.bytes;
   } catch {
     return null;
   }
-  return null;
 }
 
 // ==================== Helpers ====================

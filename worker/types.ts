@@ -14,6 +14,7 @@ export interface Env {
   GOOGLE_CSE_API_KEY?: string;
   GOOGLE_CSE_CX?: string;
   HF_TOKEN?: string;
+  POLLINATIONS_API_KEY?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
