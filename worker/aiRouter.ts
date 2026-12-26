@@ -210,8 +210,9 @@ export async function callAiJson<T extends Record<string, unknown>>(
 
 /**
  * Kern-Helper für Vision-JSON-Analysen:
- * Priorität 1: NVIDIA NIM Vision (`nvidia/nemotron-3.5-super-vl-120b-a12b`, inkl. 1 Retry bei 503/429)
- * Priorität 2: Cloudflare Workers AI Vision (`llama-3.2-11b-vision-instruct` -> `mistral-small-3.1-24b-instruct`)
+ * Priorität 1: Groq Vision (`qwen/qwen3.8-27b`, nativer JSON-Modus, ~130 ms, 0 CF-Neurons)
+ * Priorität 2: NVIDIA NIM Vision (`nvidia/nemotron-3.5-super-vl-120b-a12b`)
+ * Priorität 3: Cloudflare Workers AI Vision (`gemma-3-12b-it` -> `mistral-small-3.1-24b-instruct`)
  */
 export async function callVisionJson<T extends Record<string, unknown>>(
   env: Env,
@@ -225,7 +226,56 @@ export async function callVisionJson<T extends Record<string, unknown>>(
   const maxTokens = params.maxTokens ?? 1600;
   const errors: string[] = [];
 
-  // 1. Primary: NVIDIA NIM Vision (mit 1 kurzem Retry bei temporärem 503/429)
+  // 1. Primary: Groq Multimodal Vision (`qwen/qwen3.8-27b`)
+  if (env.GROQ_API_KEY) {
+    try {
+      const res = await fetch(GROQ_CHAT_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.GROQ_API_KEY}`,
+          'Content-Type': 'application/json',
+          'User-Agent': 'Leora-Worker/1.0',
+        },
+        body: JSON.stringify({
+          model: GROQ_FALLBACK_SECONDARY,
+          temperature: 0.15,
+          max_tokens: maxTokens,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: params.systemPrompt },
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: params.userText },
+                { type: 'image_url', image_url: { url: params.imageDataUrl } },
+              ],
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const parsed = safeJsonParse(json.choices?.[0]?.message?.content);
+        if (parsed) {
+          return { data: parsed as T, provider: `groq-vision:${GROQ_FALLBACK_SECONDARY}` };
+        }
+        errors.push(`groq-vision(${GROQ_FALLBACK_SECONDARY}): invalid JSON`);
+      } else {
+        const errDetail = await extractHttpErrorMessage(res);
+        errors.push(
+          `groq-vision(${GROQ_FALLBACK_SECONDARY}): HTTP ${res.status}${errDetail ? ` (${errDetail})` : ''}`
+        );
+      }
+    } catch (err) {
+      errors.push(`groq-vision(${GROQ_FALLBACK_SECONDARY}): ${String(err)}`);
+    }
+  }
+
+  // 2. Fallback 1: NVIDIA NIM Vision (mit 1 kurzem Retry bei temporärem 503/429)
   if (env.NVIDIA_NIM_API_KEY) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -284,7 +334,7 @@ export async function callVisionJson<T extends Record<string, unknown>>(
     }
   }
 
-  // 2. Fallback: Cloudflare Workers AI Multimodal Vision (leichteres Modell zuerst, Abbruch bei 4006-Kontingent)
+  // 3. Fallback 2: Cloudflare Workers AI Multimodal Vision (Abbruch bei 4006-Kontingent)
   if (env.AI) {
     const cfVisionModels = [
       { id: CF_VISION_LIGHT_MODEL, label: 'cf-vision-gemma' },
